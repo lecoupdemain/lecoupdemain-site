@@ -784,10 +784,16 @@
 <section id="contact" class="section-alt">
 <div class="container">
 <h2 style="color: #33555F; text-align: center;">Contactez Julien</h2>
-<form action="https://formspree.io/f/xyzrndwa" method="POST">
+<form id="contactForm" action="https://formspree.io/f/xyzrndwa" method="POST">
+<input type="hidden" id="formSubject" name="_subject" value="Nouvelle demande de contact – Le Coup de Main">
+<input type="hidden" id="formReplyTo" name="_replyto" value="">
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
-<div><label>Votre Nom et Prénom</label><input type="text" name="nom" required style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;"></div>
+<div><label>Votre Nom et Prénom</label><input type="text" id="nomInput" name="nom" required style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;"></div>
 <div><label>Téléphone</label><input type="tel" name="telephone" required style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;"></div>
+</div>
+<div style="margin-bottom: 15px;">
+<label>Votre adresse e-mail</label>
+<input type="email" id="emailInput" name="email" required placeholder="exemple@domaine.fr" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;">
 </div>
 <div style="margin-bottom: 15px;">
 <label>Adresse de l'intervention</label>
@@ -945,12 +951,12 @@
       La société prestataire déclare être assurée auprès d’un assureur ([Nom de la Compagnie d’assurance], contrat n° [Numéro de police]) pour les activités et responsabilités couvertes par les contrats souscrits, dans les limites, conditions et exclusions de ceux-ci. Lorsque la réglementation l’exige, les références de l’assurance et son champ géographique sont communiqués sur les documents contractuels concernés. La souscription d’une assurance ne limite pas les responsabilités légales de la société prestataire envers ses clients.</p>
 
       <h3 style="color: #33555F; margin: 25px 0 10px 0; font-size: 1.15em; border-bottom: 1px solid #eee; padding-bottom: 5px;">Article 11 – Données personnelles (RGPD)</h3>
-      <p>Dans le cadre de son activité, la SASU LE COUP DE MAIN SERVICES agit en qualité de responsable de traitement des données à caractère personnel collectées (nom, prénom, coordonnées postales, téléphones, photographies des chantiers et équipements)[cite: 15].</p>
+      <p>Dans le cadre de son activité, la SASU LE COUP DE MAIN SERVICES agit en qualité de responsable de traitement des données à caractère personnel collectées (nom, prénom, coordonnées postales, téléphones, photographies des chantiers et équipements).</p>
       <ul style="padding-left: 20px; margin-bottom: 15px;">
         <li>Base légale et finalités : Les données sont traitées pour l’exécution du contrat, l’établissement des devis et factures, la gestion de la relation client, et le respect des obligations comptables et fiscales.</li>
         <li>Destinataires et sous-traitants : Les données ne font l’objet d’aucune vente ou cession commerciale. Elles sont strictement réservées à l’usage interne et ne sont transmises qu’aux sous-traitants techniques et professionnels strictement nécessaires à la bonne marche de l’entreprise : cabinet d’expertise comptable, établissement bancaire et solution de terminal de paiement électronique (TPE), hébergeur web, plateforme d’émission de factures dématérialisées et compagnie d’assurance en cas de déclaration de sinistre.</li>
         <li>Durée de conservation : Les données administratives et comptables sont conservées pendant la durée légale obligatoire de dix (10) ans. Les photographies techniques d’intervention sont archivées pendant une durée maximale de trois (3) ans.</li>
-        <li>Droits du Client : Conformément à la réglementation européenne (RGPD), toute personne dispose d’un droit d’accès, de rectification, d’effacement, de portabilité de ses données, ainsi que d’un droit de limitation ou d’opposition au traitement, qu’elle peut exercer en écrivant à : contact@lecoupdemain-services.fr ou par courrier au siège social[cite: 15]. Le Client dispose également du droit d’introduire une réclamation auprès de la CNIL (www.cnil.fr).</li>
+        <li>Droits du Client : Conformément à la réglementation européenne (RGPD), toute personne dispose d’un droit d’accès, de rectification, d’effacement, de portabilité de ses données, ainsi que d’un droit de limitation ou d’opposition au traitement, qu’elle peut exercer en écrivant à : contact@lecoupdemain-services.fr ou par courrier au siège social. Le Client dispose également du droit d’introduire une réclamation auprès de la CNIL (www.cnil.fr).</li>
       </ul>
 
       <h3 style="color: #33555F; margin: 25px 0 10px 0; font-size: 1.15em; border-bottom: 1px solid #eee; padding-bottom: 5px;">Article 12 – Clause de force majeure</h3>
@@ -981,13 +987,13 @@
         <h4 style="color: #33555F; margin-bottom: 10px; font-size: 1.05em;">Annexe – Formulaire type de rétractation</h4>
         <p style="font-size: 0.9em; color: #666; margin-bottom: 12px;">(À compléter et à renvoyer uniquement si vous souhaitez vous rétracter du contrat)</p>
         <p style="font-size: 0.95em; line-height: 1.8;">
-          À l’attention de LE COUP DE MAIN SERVICES, 22a rue du Rhin, 68680 Kembs, contact@lecoupdemain-services.fr[cite: 15] :<br>
+          À l’attention de LE COUP DE MAIN SERVICES, 22a rue du Rhin, 68680 Kembs, contact@lecoupdemain-services.fr :<br>
           Je vous notifie par la présente ma rétractation du contrat portant sur la prestation de services ci-dessous :<br>
-          - Commandé le : ..............................................................<br>
-          - Nom du consommateur : ...................................................<br>
-          - Adresse du consommateur : ..............................................<br>
-          - Signature du consommateur (uniquement sur papier) : ...........<br>
-          - Date : ..........................................................................
+- Commandé le : ..............................................................<br>
+- Nom du consommateur : ...................................................<br>
+- Adresse du consommateur : ..............................................<br>
+- Signature du consommateur (uniquement sur papier) : ...........<br>
+- Date : ..........................................................................
         </p>
       </div>
     </div>
@@ -1120,6 +1126,26 @@
       calculerDeplacement();
     }
   });
+
+  // Met à jour l'objet et l'adresse de réponse Formspree avant l'envoi
+  const contactForm = document.getElementById('contactForm');
+  if (contactForm) {
+    contactForm.addEventListener('submit', function () {
+      const nom = document.getElementById('nomInput').value.trim();
+      const email = document.getElementById('emailInput').value.trim();
+      const subjectField = document.getElementById('formSubject');
+      const replyToField = document.getElementById('formReplyTo');
+
+      if (subjectField) {
+        subjectField.value = nom
+          ? `Nouvelle demande de contact – Le Coup de Main : ${nom}`
+          : 'Nouvelle demande de contact – Le Coup de Main';
+      }
+      if (replyToField && email) {
+        replyToField.value = email;
+      }
+    });
+  }
 </script>
 
 </body>
