@@ -213,6 +213,19 @@ footer{padding-top:34px!important}footer .pied>div:nth-child(2),footer .pied>div
 .cond{background:#fff;border-radius:20px;padding:clamp(20px,2.4vw,34px);margin-top:clamp(28px,3vw,44px);border-top:5px solid #2F7D57}.cond.pro{border-top-color:var(--petrole)}.cond h3{font-size:22px;margin-bottom:8px}.cond dl{margin:0}.cond dl>div{display:grid;grid-template-columns:170px 1fr;gap:4px 22px;padding:12px 0;border-top:1px solid var(--trait)}.cond dl>div:first-child{border-top:0}.cond dt{font-weight:680}.cond dd{margin:0;color:#41555C;font-size:16.5px}.cond dd b{color:var(--encre)}
 .conds{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}.conds .cond{margin-top:18px}.conds .cond dl>div{grid-template-columns:1fr}.conds .prixA b{font-size:64px}.conds>div:last-child .prixA b{color:var(--petrole)}.offre .cond{border:2px solid var(--trait);border-top:5px solid var(--petrole)}
 @media (max-width:900px){.conds{grid-template-columns:1fr;gap:40px}.cond dl>div{grid-template-columns:1fr}.cl{font-size:14.5px!important}.cond{padding:18px}}
+
+/* ---------- Dernières finitions : lisible de 7 à 97 ans ---------- */
+.haut,.haut a{font-size:16px}.cl{font-size:16px!important}.pcm span,#metiers .pcm span,.relL{font-size:16px!important}.lien{display:inline-flex;align-items:center;min-height:44px}.gl a{display:inline-flex;align-items:center;min-height:44px}
+.plie{margin-top:18px;border:0!important;background:#fff;border-radius:20px;border-top:5px solid var(--petrole)!important;overflow:hidden}.plie>summary{padding:20px 50px 20px 24px}.plie>summary:after{right:24px}.plie .cond{margin-top:0;border-top:0;padding-top:0}.plie .cond h3{display:none}
+@media (max-width:900px){
+ body{font-size:17px;padding-bottom:0}footer{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+ .haut{height:44px}.haut,.haut a{font-size:15.5px}#tete{top:-44px}
+ main>section:not(.ouverture):not(#hero):not(#contact){padding-top:54px;padding-bottom:54px}
+ .cl{font-size:15.5px!important}#metiers .duoP span,.duoP span{font-size:16px!important}.duoP small{font-size:14.5px!important}.pcm small{font-size:15px!important}
+ #atouts{display:block}#atouts ul{padding-top:22px;padding-bottom:22px;gap:14px 10px}#atouts li{font-size:16px}#atouts svg{width:42px;height:42px;padding:9px;flex:none}
+ .carte text{font-size:1.42px}.carte .ville circle.c{r:.7}
+ .ouverture .actions .btn{flex:1 1 100%}
+}
 /* Les dessins s'animent */
 @keyframes coucou{0%,60%,100%{transform:rotate(0)}10%,30%,50%{transform:rotate(-13deg)}20%,40%{transform:rotate(9deg)}}.coucou{animation:coucou 4.2s ease-in-out infinite}
 @keyframes tete{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(2.5deg)}}.tete{animation:tete 4s ease-in-out infinite}
@@ -504,7 +517,7 @@ if($1('#calc')){const E=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:v%1?2
  $$('.ville').forEach(v=>{const f=()=>{cp.value=v.dataset.cp;calc()};v.onclick=f;v.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});calc()}
 
 // ---------- Le formulaire ----------
-const fo=$1('#demande'),MOTS={'Abonnement Résidentiel':'Bonjour Julien, je voudrais en savoir plus sur l’abonnement à 19 € par mois. Pouvez-vous me rappeler ?','Syndic ou agence immobilière':'Bonjour Julien, je gère plusieurs logements ou immeubles et je voudrais en parler avec vous. Pouvez-vous me rappeler ?\nNombre de logements ou d’immeubles : \nCommunes : ','Abonnement Business et Airbnb':'Bonjour Julien, je voudrais en savoir plus sur l’abonnement Business et Airbnb. Pouvez-vous me rappeler ?'};
+const fo=$1('#demande'),MOTS={'Abonnement maison':'Bonjour Julien, je voudrais en savoir plus sur l’abonnement à 19 € par mois. Pouvez-vous me rappeler ?','Syndic ou agence immobilière':'Bonjour Julien, je gère plusieurs logements ou immeubles et je voudrais en parler avec vous. Pouvez-vous me rappeler ?\nNombre de logements ou d’immeubles : \nCommunes : ','Abonnement pro et Airbnb':'Bonjour Julien, je voudrais en savoir plus sur l’abonnement pro et Airbnb. Pouvez-vous me rappeler ?'};
 const garde=(v)=>{try{if(v===undefined){const x=sessionStorage.getItem('besoin');sessionStorage.removeItem('besoin');return x}sessionStorage.setItem('besoin',v)}catch(_){}};
 // Le besoin choisi sur une autre page suit jusqu'au formulaire
 if(!fo)$$('[data-besoin]').forEach(a=>a.addEventListener('click',()=>garde(a.dataset.besoin)));
