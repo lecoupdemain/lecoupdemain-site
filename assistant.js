@@ -95,7 +95,8 @@ const OBJETS=[
 [/\bprises?\b|disjoncteur|interrupteur|tableau elec|court.?circuit|compteur elec|panne de courant|plus de courant|electricit|electricien|luminaire|\blampe|\blustre|ampoule|plafonnier|\bspots?\b|sonnette|interphone/,'l’électricité','hors','elec'],
 [/chaudiere|radiateur|chauffage|\bpoele|clim|pompe a chaleur/,'le chauffage','hors','hors'],
 [/toiture|\btoit\b|tuile|gouttiere|facade|ravalement|maconn|\bmur porteur|chemine|isolation/,'le toit ou le gros œuvre','hors','hors'],
-[/peinture|peindre|papier peint|tapisserie|enduit/,'la peinture','hors','hors'],
+[/papier peint|tapisserie/,'le papier peint','hors','hors'],
+[/peinture|peindre|repeindre|\bpeint/,'la peinture','poser','peinture'],
 [/carrelage|carreau|faience/,'le carrelage','hors','hors'],
 [/\bvitres?\b|vitrage|carreau casse/,'la vitre','hors','hors'],
 [/\bfrigo|refrigerateur|congelateur|\bfour\b|micro.?onde|plaque de cuisson|\bhotte/,'l’électroménager','hors','hors'],
@@ -140,6 +141,7 @@ connect:{autre:['C’est pour une pose ou un dépannage ?',['Une pose','Un dépa
 portail:{autre:['C’est la serrure, ou le mécanisme ?',['La serrure','Le mécanisme ou le moteur','Je ne sais pas'],/serrure|moteur|mecanisme/]},
 poignee:{autre:['C’est une porte ou une fenêtre ?',['Porte d’entrée','Porte intérieure','Fenêtre'],/porte|fenetre|entree|interieur/]},
 fenetre:{autre:['Qu’est-ce qui vous gêne ?',['Elle ferme mal','Elle frotte','La poignée est cassée','Il y a un courant d’air'],/./]},
+peinture:{autre:['C’est pour peindre en blanc ?',['Oui, en blanc','Non, une autre couleur'],/\bblanc/]},
 parquet:{autre:['Quelle surface environ ?',['Moins de 15 m²','15 à 30 m²','Plus de 30 m²'],/\d+ ?m/]},
 meuble:{autre:['C’est un meuble à monter, ou à réparer ?',['À monter','À réparer','À fixer au mur'],/monter|montage|repar|cass|fixer/]},
 appui:{autre:['Elle serait posée où ?',['Dans la douche','Aux toilettes','Dans l’escalier'],/douche|wc|toilette|escalier|baignoire/]},
@@ -169,7 +171,7 @@ volet:{b:'Volets roulants',t:'pour un volet roulant',m:[[/volet|store|persienne/
 fuite:{b:'Plomberie',t:'pour de la plomberie',m:[[/robinet|mitigeur|\bwc\b|toilette|chasse d|siphon|evier|lavabo|\bplomb|tuyau|canalisation|\bjoint|chauffe.?eau|\bbonde/,3],[/\bfuit|\beau\b|goutt|\bcoule|inond|\bbouchee?s?\b|humid/,2],[/douche|baignoire/,1]]},
 poser:{b:'Petits travaux',t:'pour un petit travail à la maison',m:[[/etagere|tringle|rideau|cadre|miroir|parquet|stratifi|plinthe|tableau|abattant|meuble|placard|tiroir/,3],[/accroch|fixer|fixation|\bpos(er|e|ez)\b|percer|\bmonter\b|bricol|petits? travaux/,2],[/fenetre|grince|frotte/,2]]},
 bain:{b:'Salle de bain',t:'pour un projet de salle de bain',m:[[/(refaire|refection|renov|nouvelle|changer|remplacer|projet|creer|moderni).{0,25}(salle de bain|salle d eau|douche|baignoire)/,6],[/salle de bains?|salle d eau/,2]]},
-pro:{b:'Syndic ou agence immobilière',t:'pour des logements que vous gérez',m:[[/syndic|\bagence|concierger|coproprie|\bgere\b|gestionnaire|parties communes/,5],[/airbnb|voyageur|saisonnier|locataire|immeuble/,3]]},
+pro:{b:'Syndic ou agence immobilière',t:'pour des logements que vous gérez',m:[[/relouer|relocation|remise en (location|etat)|etat des lieux|locataire (part|s en va|quitte|est parti)|depart .{0,12}locataire/,7],[/syndic|\bagence|concierger|coproprie|\bgere\b|gestionnaire|parties communes/,5],[/airbnb|voyageur|saisonnier|locataire|immeuble/,3]]},
 hors:{b:'Autre',t:'pour autre chose',m:[]},
 abo:{b:'Abonnement Résidentiel',t:'pour l’abonnement maison',m:[[/abonn/,6],[/contrat d entretien|controle annuel/,4]]}};
 const ZONE1='kembs,saint louis,st louis,huningue,village neuf,rosenau,sierentz,bartenheim,blotzheim,hegenheim,hesingue,habsheim,ottmarsheim,rixheim,sausheim,baldersheim'.split(','),ZONE2='mulhouse,illzach,pfastatt,richwiller,kingersheim,wittenheim,ruelisheim,morschwiller,brunstatt,didenheim,illfurth,altkirch,waldighoffen,hirsingue,dannemarie,fessenheim,riedisheim,lutterbach,ferrette'.split(',');
@@ -238,12 +240,12 @@ function precise(){const n=corrige1(N(d.souci||'')),q=(t,o)=>{d.q=t;dit(t);atten
  case'fuite':if(!d.souci)return q('Qu’est-ce qui ne va pas ?',['Un robinet goutte','Les WC coulent','Ça fuit sous l’évier','C’est bouché']);if(/bouche/.test(n)&&!/fuit|coule/.test(n)||/goutte/.test(n))return detail('');return q('Est-ce que l’eau coule en ce moment ?',['Oui, elle coule','Un peu, goutte à goutte','Non, ça ne coule pas']);
  case'poser':if(!d.souci)return q('Qu’avez-vous à poser ou à réparer ?',['Une étagère','Une tringle ou un cadre','Une porte qui frotte','Du parquet stratifié']);if(/grince|frotte|repar|casse|ferme/.test(n))return detail('');return /parquet|stratifi/.test(n)?q('Quelle surface environ ?',['Moins de 15 m²','15 à 30 m²','Plus de 30 m²']):q('Avez-vous déjà le matériel à poser ?',['Oui, je l’ai','Pas encore']);
  case'hors':return detail('');
- case'pro':if(/airbnb|voyageur|saisonnier|concierger/.test(n))d.besoin='Abonnement Business et Airbnb';if(/\d+ (logement|appartement|lot|immeuble|maison|studio)/.test(n))return detail('');return q('Combien de logements gérez-vous ?',['Un seul logement','2 à 10 logements','Plus de 10 logements']);
+ case'pro':if(/relouer|relocation|remise en (location|etat)|etat des lieux|locataire (part|s en va|quitte|est parti)|depart .{0,12}locataire/.test(n)){d.besoin='Prêt à relouer (agence, syndic)';dit('Julien a un forfait pour ça : Prêt à relouer. Il contrôle le logement, vous envoie un rapport avec photos, puis répare. La demi-journée est à 290 € HT, la journée à 470 € HT, pièces en plus. La peinture, en blanc, est sur devis. Pour une agence, un syndic ou un bailleur, le premier contrôle est offert autour de Kembs.');return q('Quand le logement se libère-t-il ?',['Il est déjà vide','Ce mois-ci','Plus tard'])}if(/airbnb|voyageur|saisonnier|concierger/.test(n))d.besoin='Abonnement Business et Airbnb';if(/\d+ (logement|appartement|lot|immeuble|maison|studio)/.test(n))return detail('');return q('Combien de logements gérez-vous ?',['Un seul logement','2 à 10 logements','Plus de 10 logements']);
  case'bain':dit('Julien prend quelques salles de bain dans l’année, selon son planning.');if(/par une douche|refaire|renov/.test(n))return detail('');return q('Quel est votre projet ?',['Tout refaire','Une douche à la place de la baignoire','Juste quelques réparations']);
  case'abo':return q('C’est pour une maison ou un appartement ?',['Une maison','Un appartement'])}
  detail('')}
 function bloque(){d.urgent=1;if(!/dehors|claque|enferme/.test(N(d.souci||'')))d.souci=(d.souci?d.souci+'. ':'')+'Je suis bloqué dehors';dit('Le plus rapide est d’appeler Julien.\nPréparez une pièce d’identité et un justificatif : bail, quittance, titre de propriété ou attestation d’assurance.');if(R.ouverture)dit(R.ouverture+' Pour une urgence avant cette date, voyez avec un autre serrurier.','al');attend('coord');choix([['Appeler Julien','tel:+33646664222','f'],['Laisser mes coordonnées',()=>suite()],['Autre question',debut,'s']])}
-function detail(x){if(/bloquee? dehors/.test(N(x)))return bloque();if(x){if(!d.souci)d.souci=x;else d.detail=/^(oui|non|un peu|ouais)\W*$/i.test(x)&&d.q?d.q+' '+x:x}
+function detail(x){if(d.cle==='peinture'&&/autre couleur|^non|couleur/.test(N(x||'')))dit('Julien peint uniquement en blanc. Je lui transmets quand même votre demande, il vous dira ce qu’il peut faire.');if(/bloquee? dehors/.test(N(x)))return bloque();if(x){if(!d.souci)d.souci=x;else d.detail=/^(oui|non|un peu|ouais)\W*$/i.test(x)&&d.q?d.q+' '+x:x}
  const n=N((d.souci||'')+' '+(d.detail||''));
  if(d.sujet==='fuite'&&/coule vraiment|elle coule|coule partout|inond/.test(n)&&!/ne coule pas/.test(n))couper();
  if(d.sujet==='volet'&&!/battant|store|sangle/.test(d.cle||''))dit('Si vous pouvez, préparez une photo du volet et de l’étiquette du moteur. Cela aide Julien à prévoir la bonne pièce.');
@@ -264,6 +266,7 @@ function commune(v){d.lieu=lieu(N(v))||lieu(corrige1(N(v)))||{v:cap(v.trim()),z:
 function tarifLieu(){d.prixDit=1;const z=d.lieu.z,n=N((d.souci||'')+' '+(d.detail||''));
  if(d.sujet==='abo')dit('L’abonnement maison est à 19 € TTC par mois et par logement, avec un engagement de 12 mois : deux contrôles par an et la priorité en cas de panne.');
  else if(['pro','bain','hors'].includes(d.sujet));
+ else if(/peint|peindre/.test(n))dit('Pour la peinture, le prix dépend de la surface et de l’état des murs. Julien vous fait un devis.');
  else if(/parquet|stratifi/.test(n))dit('Pour un parquet, le prix dépend de la surface et de l’état du sol. Julien vous fait un devis.');
  else if(d.sujet==='poser'&&/kembs/i.test(d.lieu.v)){d.besoin='Le Petit Coup de Main';dit('À Kembs, il y a le Petit Coup de Main : 98 € TTC, déplacement compris, pour 30 minutes maximum. Vous achetez le matériel, Julien le pose.')}
  else if(z)dit('Pour vous donner une idée : '+(z===1?P1:P2)+' TTC pour une heure, déplacement compris, en semaine. Les pièces sont en plus, toujours sur devis.');
