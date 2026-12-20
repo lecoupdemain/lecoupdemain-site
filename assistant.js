@@ -27,41 +27,187 @@ const dit=(t,c='')=>{const p=el('p',{textContent:t});if(c)p.className=c;log.appe
 const choix=o=>{log.querySelectorAll('.ch').forEach(c=>c.remove());const c=el('div',{className:'ch'});o.forEach(([t,g,k])=>{const b=typeof g==='string'?el('a',{href:g,textContent:t}):el('button',{type:'button',textContent:t});if(k)b.className=k;if(typeof g!=='string')b.onclick=()=>{const p=dit(t,'v');g();fin?(fin=0,log.scrollTop=log.scrollHeight):bas(p);(GRAND.matches||['nom','famille','rue','tel','mail'].includes(etape)?champ:log).focus({preventScroll:true})};else if(/^https/.test(g)){b.target='_blank';b.rel='noopener'}c.append(b)});log.append(c);return c};
 const N=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[’']/g,' ').replace(/\s+/g,' ').trim();
 const lien=(t,p,h)=>[t,L(p,h)];
+// ---------- Son vocabulaire : objets, pannes, prénoms. C'est ici qu'on l'enrichit. ----------
+// [mots reconnus, nom affiché, sujet, clé]
+const OBJETS=[
+[/silicone|joint.{0,20}(douche|baignoire|evier|lavabo|carrelage|salle)/,'les joints','fuite','joints'],
+[/barre d appui|barre de maintien|main courante|\brampe/,'la barre d’appui','poser','appui'],
+[/porte (de|du) (placard|meuble|cuisine|douche)/,'la porte du placard','poser','regler'],
+[/chauff?e?.?eau|chauffo|chofo|cumulus|\bball?on\b|boiler/,'le chauffe-eau','fuite','chauffe'],
+[/groupe de secu/,'le groupe de sécurité du chauffe-eau','fuite','chauffe'],
+[/sani.?broyeur|broyeur/,'le broyeur des WC','fuite','wc'],
+[/chasse d ?eau|mecanisme de chasse|flotteur|reservoir|tirette/,'la chasse d’eau','fuite','wc'],
+[/abattant|lunette|cuvette/,'l’abattant des WC','poser','abattant'],
+[/\bwc\b|toilette|\bchiotte|cabinet/,'les WC','fuite','wc'],
+[/robinet d arret|vanne|arrivee d eau/,'le robinet d’arrêt','fuite','arret'],
+[/robinet.{0,12}(jardin|exterieur|dehors|garage|terrasse)/,'le robinet extérieur','fuite','robinet'],
+[/pommeau|douchette|colonne de douche|flexible/,'la douchette','fuite','douche'],
+[/mitigeur|mitigeuse|mélangeur|melangeur/,'le mitigeur','fuite','robinet'],
+[/robinet/,'le robinet','fuite','robinet'],
+[/siphon|\bbonde/,'le siphon','fuite','evier'],
+[/evier|\blevier\b/,'l’évier','fuite','evier'],
+[/lavabo|lave.?main|vasque/,'le lavabo','fuite','evier'],
+[/receveur|bac (a|de) douche|paroi de douche|cabine de douche/,'la douche','fuite','douche'],
+[/\bdouche/,'la douche','fuite','douche'],
+[/baignoire/,'la baignoire','fuite','douche'],
+[/machine a laver|lave.?linge|lave.?vaisselle|seche.?linge/,'l’arrivée d’eau de la machine','fuite','machine'],
+[/canalisation|evacuation|egout|tuyau|tuyauterie|conduite|\bpvc\b|cuivre/,'un tuyau','fuite','tuyau'],
+[/compteur d eau/,'le compteur d’eau','fuite','tuyau'],
+[/\bjoints?\b/,'un joint','fuite','joints'],
+[/plafond|degat des eaux|infiltration|tache d humidite/,'de l’eau au plafond ou au mur','fuite','degat'],
+[/boite aux? lettres?/,'la boîte aux lettres','serrure','bal'],
+[/boite a cle|coffre a cle/,'la boîte à clés','serrure','connect'],
+[/serrure (connectee|electronique)|digicode|smart ?lock|nuki|tedee/,'la serrure connectée','serrure','connect'],
+[/porte de garage|portail|portillon/,'la porte de garage ou le portail','serrure','portail'],
+[/porte blindee|blindage/,'la porte blindée','serrure','porte'],
+[/multipoints?|trois points|3 points|5 points/,'la serrure multipoint','serrure','serrure'],
+[/barillet|cylindre|canon de serrure/,'le cylindre de la serrure','serrure','serrure'],
+[/serrur|\bseru/,'la serrure','serrure','serrure'],
+[/verrou|loquet|targette|cadenas|entrebailleur/,'le verrou','serrure','serrure'],
+[/\bcles?\b|\bclefs?\b|trousseau/,'la clé','serrure','cle'],
+[/ferme.?porte|groom|\bgache/,'le ferme-porte ou la gâche','serrure','porte'],
+[/baie vitree|porte.?fenetre|coulissant/,'la porte-fenêtre','poser','fenetre'],
+[/velux|fenetre de toit/,'la fenêtre de toit','poser','fenetre'],
+[/fenetre|chassis|cremone|oscillo/,'la fenêtre','poser','fenetre'],
+[/poignee|bequille/,'la poignée','serrure','poignee'],
+[/\bportes?\b/,'la porte','serrure','porte'],
+[/volets? battants?|persienne/,'le volet battant','volet','battant'],
+[/store banne|banne|\bstores?\b/,'le store','volet','store'],
+[/volet|vollet/,'le volet roulant','volet','volet'],
+[/tablier|\blames?\b/,'les lames du volet','volet','lames'],
+[/sangle|manivelle|tringle oscillante/,'la sangle ou la manivelle du volet','volet','sangle'],
+[/parquet|stratifi|sol flottant|\blino|vinyle|plancher/,'le parquet','poser','parquet'],
+[/plinthe|barre de seuil/,'les plinthes','poser','pose'],
+[/etagere|tablette/,'l’étagère','poser','pose'],
+[/tringle|rideau|voilage/,'la tringle à rideaux','poser','pose'],
+[/support.{0,6}(tele|tv)|television|\btele\b|\btv\b|ecran/,'le support de télé','poser','pose'],
+[/tableau(?! elec)|\bcadres?\b|affiche/,'le cadre','poser','pose'],
+[/miroir|glace murale/,'le miroir','poser','pose'],
+[/porte.?manteau|patere|porte.?serviette|crochet/,'le porte-manteau','poser','pose'],
+[/detecteur/,'le détecteur de fumée','poser','pose'],
+[/moustiquaire/,'la moustiquaire','poser','pose'],
+[/ikea|armoire|commode|\blit\b|buffet|bibliotheque|\bmeuble/,'le meuble','poser','meuble'],
+[/placard|dressing|tiroir|charniere/,'le placard ou le tiroir','poser','regler'],
+[/escalier|\bmarche grince/,'l’escalier','poser','regler'],
+[/trou dans (le|un|mon) mur|reboucher|cheville|\bvis\b/,'le mur à reprendre','poser','mur'],
+[/voiture|\bauto\b|scooter|\bmoto\b|camion/,'un véhicule','hors','hors'],
+[/coffre.?fort/,'un coffre-fort','hors','hors'],
+[/\bprises?\b|disjoncteur|interrupteur|tableau elec|court.?circuit|compteur elec|panne de courant|plus de courant|electricit|electricien|luminaire|\blampe|\blustre|ampoule|plafonnier|\bspots?\b|sonnette|interphone/,'l’électricité','hors','elec'],
+[/chaudiere|radiateur|chauffage|\bpoele|clim|pompe a chaleur/,'le chauffage','hors','hors'],
+[/toiture|\btoit\b|tuile|gouttiere|facade|ravalement|maconn|\bmur porteur|chemine|isolation/,'le toit ou le gros œuvre','hors','hors'],
+[/peinture|peindre|papier peint|tapisserie|enduit/,'la peinture','hors','hors'],
+[/carrelage|carreau|faience/,'le carrelage','hors','hors'],
+[/\bvitres?\b|vitrage|carreau casse/,'la vitre','hors','hors'],
+[/\bfrigo|refrigerateur|congelateur|\bfour\b|micro.?onde|plaque de cuisson|\bhotte/,'l’électroménager','hors','hors'],
+[/jardin|pelouse|gazon|\bhaie|arbre|tondre|terrasse|cloture/,'le jardin','hors','hors'],
+[/demenage|menage|nettoyage|ordinateur|internet|\bbox\b|wifi|cafard|souris|\brats?\b|guepe|puce|punaise/,'un autre service','hors','hors']];
+// [mots reconnus, ce qu'il répond, clé]
+const PANNES=[
+[/cambriol|effraction|fractur/,'après un cambriolage','effraction'],
+[/\bgele|\bgel\b/,'et ça a gelé','gele'],
+[/\bperce(e|es|s)?\b|creve/,'et c’est percé','fuite'],
+[/(plus|pas|moyen|peux|arrive) (pas |plus )?(a |de )?(le |la |les |l )?fermer/,'et ça ferme mal','ferme'],
+[/(plus|pas) (a )?(le |la |les |l )?ouvrir/,'et ça ne s’ouvre plus','bloque'],
+[/(perdu|egare|trouve plus|retrouve (pas|plus)).{0,25}cle|cles?.{0,12}(perdu|egaree?|volee?)/,'et elle est perdue ou volée','perdu'],
+[/cles?.{0,12}(cassee?|coincee?|bloquee?|restee?)/,'et elle est cassée ou coincée','clecasse'],
+[/(pas|plus|sans) d? ?eau chaude|eau.{0,10}(froide|tiede)|chauffe (pas|plus|mal)(?! eau)/,'et il n’y a plus d’eau chaude','froid'],
+[/ne descen|descen\w* (plus|pas|mal)/,'et ça ne descend plus','bloque'],
+[/(re)?mont\w* (plus|pas|mal)|ne (re)?monte/,'et ça ne monte plus','bloque'],
+[/bouch(e|ee|es|er|ees)\b|refoul|deborde|(evacue|ecoule|part|vide) (pas|plus|mal)/,'et c’est bouché','bouche'],
+[/\bfuit|\bfuie|goutt|\bcoul(e|ent|ait)\b|suint|perd de l ?eau|perte d eau|inond|eau partout|mouille|\beau par terre/,'et ça fuit','fuite'],
+[/tourne dans le vide|tourne (pas|plus|mal)|ne tourne|\bdure?\b|grippe|force/,'et ça tourne mal','bloque'],
+[/ne (se )?ferme|ferm\w* (plus|pas|mal)/,'et ça ferme mal','ferme'],
+[/s ouvre (pas|plus|mal)|ouvr\w* (plus|pas|mal)|ne s ouvre/,'et ça ne s’ouvre plus','bloque'],
+[/bloqu|coinc/,'et c’est bloqué','bloque'],
+[/de travers|penche|deraille/,'et c’est de travers','travers'],
+[/cass|brise|abime|fendu|fissur|tordu|arrache|tombe|decroch|\bhs\b|foutu|\bmorte?\b|pete\b/,'et c’est cassé','casse'],
+[/(marche|fonctionne|repond|demarre)\w* (plus|pas|mal)|en panne|tombe en panne/,'et ça ne marche plus','panne'],
+[/grince|couine|bruit|siffle|vibre|claque tout/,'et ça fait du bruit','bruit'],
+[/frott|racle|accroche par/,'et ça frotte','frotte'],
+[/moisi|noirci|\bnoirs?\b/,'et il y a de la moisissure','moisi'],
+[/\bpue|odeur|sent mauvais/,'et ça sent mauvais','odeur'],
+[/chang|remplac|renouvel|\bneuf|nouvelle?\b/,'pour un remplacement','changer'],
+[/\bpose[rz]?\b|install|\bmonter\b|montage|fixer|accrocher|mettre (un|une|en place)/,'pour une pose','pose'],
+[/repar|arranger|regler|reglage|refaire/,'pour une réparation','reparer']];
+// Les questions propres à un objet : [question, réponses rapides, déjà dit si…]
+const QUESTIONS={
+chauffe:{fuite:['D’où vient l’eau, si vous le voyez ?',['Du petit robinet sous l’appareil','Du bas de la cuve','D’un tuyau','Je ne sais pas'],/robinet|cuve|tuyau|groupe/],autre:['Quel âge a-t-il, à peu près ?',['Moins de 5 ans','5 à 10 ans','Plus de 10 ans','Je ne sais pas'],/\d+ ans/]},
+wc:{bouche:['Est-ce que l’eau redescend un peu ?',['Oui, lentement','Non, pas du tout'],/lentement|redescend/],fuite:['L’eau coule où ?',['Dans la cuvette, sans arrêt','Par terre','Derrière les WC'],/cuvette|par terre|derriere/],autre:['Que fait la chasse d’eau ?',['Elle ne tire plus','Elle ne se remplit plus','Elle coule sans arrêt'],/tire|rempli|sans arret/]},
+robinet:{fuite:['Il fuit où ?',['Au bout, ça goutte','À la base','Sous le meuble'],/au bout|base|sous|goutt/],autre:['C’est dans quelle pièce ?',['Cuisine','Salle de bain','Dehors'],/cuisine|salle|jardin|dehors|exterieur|garage/]},
+cle:{perdu:['Avez-vous un double, ou êtes-vous dehors ?',['J’ai un double','Pas de double','Je suis bloqué dehors'],/double|dehors/],clecasse:['Le morceau est-il resté dans la serrure ?',['Oui','Non','Je suis bloqué dehors'],/dans la serrure|dehors/],autre:['Arrivez-vous encore à fermer à clé ?',['Oui, ça ferme','Non, ça ne ferme plus','Je suis bloqué dehors'],/dehors/]},
+bal:{autre:['Il faut remplacer la serrure ou la boîte entière ?',['La serrure','La boîte entière','Je ne sais pas'],/serrure|entiere/]},
+connect:{autre:['C’est pour une pose ou un dépannage ?',['Une pose','Un dépannage'],/pose|install|marche|panne|repar/]},
+portail:{autre:['C’est la serrure, ou le mécanisme ?',['La serrure','Le mécanisme ou le moteur','Je ne sais pas'],/serrure|moteur|mecanisme/]},
+poignee:{autre:['C’est une porte ou une fenêtre ?',['Porte d’entrée','Porte intérieure','Fenêtre'],/porte|fenetre|entree|interieur/]},
+fenetre:{autre:['Qu’est-ce qui vous gêne ?',['Elle ferme mal','Elle frotte','La poignée est cassée','Il y a un courant d’air'],/./]},
+parquet:{autre:['Quelle surface environ ?',['Moins de 15 m²','15 à 30 m²','Plus de 30 m²'],/\d+ ?m/]},
+meuble:{autre:['C’est un meuble à monter, ou à réparer ?',['À monter','À réparer','À fixer au mur'],/monter|montage|repar|cass|fixer/]},
+appui:{autre:['Elle serait posée où ?',['Dans la douche','Aux toilettes','Dans l’escalier'],/douche|wc|toilette|escalier|baignoire/]},
+degat:{autre:['Est-ce que ça coule encore ?',['Oui, ça continue','Non, c’est une tache'],/tache|coule/]},
+joints:{autre:['C’est dans quelle pièce ?',['La douche','La baignoire','La cuisine'],/douche|baignoire|cuisine|evier|lavabo/]}};
+// Les bons gestes en attendant
+const GESTES={
+'chauffe:fuite':'En attendant, coupez le courant du chauffe-eau au tableau électrique, puis son arrivée d’eau. Si ça goutte seulement pendant qu’il chauffe, au petit robinet dessous, c’est souvent normal.',
+'wc:fuite':'En attendant, fermez le petit robinet à côté des WC : l’eau s’arrêtera.',
+'evier:fuite':'En attendant, fermez les petits robinets sous l’évier et posez une bassine.',
+'machine:fuite':'En attendant, fermez le robinet derrière la machine et débranchez-la si le sol est sec.',
+'cle:clecasse':'N’essayez pas de forcer, et gardez bien les morceaux : ils peuvent servir.',
+'degat:*':'Prenez des photos et prévenez votre assurance. Si l’eau vient d’au-dessus, prévenez aussi le voisin ou le syndic.',
+'*:bouche':'Évitez les produits chimiques : ils abîment les tuyaux et compliquent la réparation.',
+'volet:bloque':'Évitez d’insister sur le bouton ou de tirer sur le volet : cela peut abîmer le moteur.',
+'joints:moisi':'En attendant, aérez bien la pièce après chaque douche.'};
+const PRENOMS=new Set('adam adele adeline adrien agathe agnes ahmed aicha alain alban albert alessandro alex alexandra alexandre alexia alexis alfred ali alice alicia aline alix amandine amelie amine amir ana anais andre andrea angela angelique anita anna annabelle anne annick annie anthony antoine antonio arlette armand arnaud arthur astrid aude audrey augustin aurelie aurelien aurore axel aya ayoub baptiste barbara bastien beatrice benedicte benjamin benoit bernadette bernard bertrand bilal brahim brice brigitte bruno camille carine carla carlos carmen carole caroline catherine cathy cecile cedric celia celine chantal charles charlene charlotte chloe christelle christian christiane christine christophe cindy claire clara clarisse claude claudette claudine clement clemence coralie corentin corinne cyril cyrille damien daniel daniele danielle david deborah delphine denis denise diane didier dimitri dominique dorothee dylan edith edouard elena elia eliane elias elisa elisabeth elise elodie eloise emeline emilie emilien emma emmanuel emmanuelle enzo eric erika ernest estelle esther ethan etienne eva evelyne fabien fabienne fabrice fanny farid fatiha fatima fatma felix fernand fernande firmin flavie florence florent florian floriane franck francine francis francisco francois francoise frank fred frederic frederique gabriel gabrielle gaelle gaetan genevieve geoffrey georges georgette gerald geraldine gerard germaine ghislaine gilbert gilles gisele giuseppe gregory guillaume gustave guy hakim hamid hannah hans hasan hassan helene henri henriette herve hubert hugo hugues ibrahim ines irene isabelle ismael ivan jacqueline jacques jamal james jason jean jeanine jeanne jeannine jennifer jeremie jeremy jerome jessica joel joelle johan johanna john jonathan jordan jorge jose joseph josephine josette josiane juan jules julia julian julie julien juliette justin justine karim karima karine karl katia kenza kevin khadija khaled klaus laetitia laila laura laure laurence laurent laurie lea leila lena leo leon leonie leopold lilian liliane lina linda lionel lisa loic lola lorenzo lou louis louisa louise luc luca lucas lucette lucie lucien lucienne ludivine ludovic lydia lydie madeleine mael maelle magali malik manon manuel marc marcel marcelle margaux margot marguerite maria marie marina marine mario marion marius marjorie marlene martin martine mathieu mathilde mathis matteo matthias matthieu maud maurice max maxime medhi mehdi melanie melissa michael michel michele micheline mickael mireille mohamed mohammed monique morgan morgane mourad mustapha myriam nabil nadege nadia nadine nassim natacha nathalie nathan nicolas nicole nina noah noe noel noelle nora norbert nour odette odile olga olivia olivier omar oscar paola pascal pascale patrice patricia patrick paul paula paule paulette pauline pedro perrine peter philippe pierre pierrette quentin rachel rachid raoul raphael raymond raymonde regine regis remi remy renaud rene renee richard robert roberto robin rodolphe roger roland rolande romain romane rosa rose roxane ruben sabine sabrina said salima salome samia samir samuel sandra sandrine sandy sara sarah sebastien serge severine simon simone sofia sofiane solange solene sonia sophie stephane stephanie steve steven suzanne sylvain sylvaine sylvie tania tatiana teo theo theodore therese thibault thibaut thierry thomas tiffany tim timothee tom tony ugo valentin valentine valerie vanessa vera veronique victor victoria vincent virginie vivien viviane walter wendy wilfried william xavier yacine yann yannick yasmina yasmine yohan yolande youcef youssef yves yvette yvonne zoe'.split(' '));
+// Les fautes de frappe : il cherche le mot connu le plus proche
+const CONNUS='serrure verrou cylindre barillet poignee fenetre portail volet roulant manivelle telecommande robinet mitigeur toilettes lavabo baignoire siphon canalisation evacuation chauffe plafond etagere tringle rideau parquet stratifie plinthe placard miroir armoire charniere abonnement airbnb syndic locataire immeuble bloque coince fuite goutte bouche casse detecteur moustiquaire chaudiere radiateur disjoncteur interrupteur electricite carrelage peinture mulhouse huningue sierentz bartenheim blotzheim altkirch hegenheim habsheim rixheim'.split(' ');
+const SURS=new Set((OBJETS.concat(PANNES).map(o=>o[0].source).join(' ')+' classe boucle caisse chaine chaise comme cause couche compte course bouton bouger bouge bonne petite passe place porter partir plante photo volets volee moment maison mettre toujours gouter').match(/[a-z]{5,}/g));
+const ecart=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]};
+const corrige1=n=>n.split(' ').map(w=>{const m=w.replace(/[^a-z]/g,'');if(m.length<5||PRENOMS.has(m)||SURS.has(m)||CONNUS.some(k=>m.startsWith(k)))return w;const max=m.length>8?2:1;let r=w,b=max+1;for(const k of CONNUS)if(k[0]===m[0]&&k.length>4){const e=ecart(m.replace(/s$/,''),k.replace(/s$/,''));if(e<b){b=e;r=k}}return r}).join(' ');
 // ---------- Ce qu'il sait deviner ----------
 const SUJETS={
 serrure:{b:'Serrurerie',t:'pour une porte ou une serrure',m:[[/serrur|cylindre|barillet|verrou|\bcles?\b|boite a cle|gache|penne/,3],[/\bportes?\b|poignee|portail/,2],[/claque|enferme|dehors|cambriol|effraction|blinda/,2]]},
 volet:{b:'Volets roulants',t:'pour un volet roulant',m:[[/volet|store|persienne/,4],[/\blames?\b|tablier|sangle|manivelle|telecommande|\bmoteur/,2],[/descend plus|monte plus|remonte plus|ne (descend|monte|remonte)/,2]]},
 fuite:{b:'Plomberie',t:'pour de la plomberie',m:[[/robinet|mitigeur|\bwc\b|toilette|chasse d|siphon|evier|lavabo|\bplomb|tuyau|canalisation|\bjoint|chauffe.?eau|\bbonde/,3],[/\bfuit|\beau\b|goutt|\bcoule|inond|\bbouchee?s?\b|humid/,2],[/douche|baignoire/,1]]},
 poser:{b:'Petits travaux',t:'pour un petit travail à la maison',m:[[/etagere|tringle|rideau|cadre|miroir|parquet|stratifi|plinthe|tableau|abattant|meuble|placard|tiroir/,3],[/accroch|fixer|fixation|\bpos(er|e|ez)\b|percer|\bmonter\b|bricol|petits? travaux/,2],[/fenetre|grince|frotte/,2]]},
-bain:{b:'Salle de bain',t:'pour un projet de salle de bain',m:[[/(refaire|refection|renov|nouvelle|changer|projet|creer|moderni).{0,25}(salle de bain|salle d eau|douche|baignoire)/,6],[/salle de bains?|salle d eau/,2]]},
+bain:{b:'Salle de bain',t:'pour un projet de salle de bain',m:[[/(refaire|refection|renov|nouvelle|changer|remplacer|projet|creer|moderni).{0,25}(salle de bain|salle d eau|douche|baignoire)/,6],[/salle de bains?|salle d eau/,2]]},
 pro:{b:'Syndic ou agence immobilière',t:'pour des logements que vous gérez',m:[[/syndic|\bagence|concierger|coproprie|\bgere\b|gestionnaire|parties communes/,5],[/airbnb|voyageur|saisonnier|locataire|immeuble/,3]]},
+hors:{b:'Autre',t:'pour autre chose',m:[]},
 abo:{b:'Abonnement Résidentiel',t:'pour l’abonnement maison',m:[[/abonn/,6],[/contrat d entretien|controle annuel/,4]]}};
 const ZONE1='kembs,saint louis,st louis,huningue,village neuf,rosenau,sierentz,bartenheim,blotzheim,hegenheim,hesingue,habsheim,ottmarsheim,rixheim,sausheim,baldersheim'.split(','),ZONE2='mulhouse,illzach,pfastatt,richwiller,kingersheim,wittenheim,ruelisheim,morschwiller,brunstatt,didenheim,illfurth,altkirch,waldighoffen,hirsingue,dannemarie,fessenheim,riedisheim,lutterbach,ferrette'.split(',');
 const JOLI={'saint louis':'Saint-Louis','st louis':'Saint-Louis','village neuf':'Village-Neuf',hegenheim:'Hégenheim',hesingue:'Hésingue'},cap=s=>s.replace(/(^|[\s-])(\S)/g,(m,a,b)=>a+b.toUpperCase());
 const CPS=z=>{try{return z===1?Z1:Z2}catch(_){return{}}};
 function lieu(n){const p=' '+n.replace(/[-,.;!?]/g,' ').replace(/\s+/g,' ')+' ',c=(n.match(/\b68\d{3}\b/)||[])[0]||'';for(const[l,z]of[[ZONE1,1],[ZONE2,2]])for(const v of l)if(p.includes(' '+v+' '))return{v:(c?c+' ':'')+(JOLI[v]||cap(v)),z};if(c&&CPS(1)[c])return{v:c,z:1};if(c&&CPS(2)[c])return{v:c,z:2};return null}
-function sujet(n){let m=null,s=1;for(const k in SUJETS){const p=SUJETS[k].m.reduce((a,[r,v])=>a+(r.test(n)?v:0),0);if(p>s){s=p;m=k}}return m}
+const objets=n=>{const v=[];for(const o of OBJETS)if(o[0].test(n)&&!v.some(x=>x[2]===o[2]&&(x[3]===o[3]||x[2]==='serrure'||x[2]==='volet')))v.push(o);return v};
+const panne=n=>PANNES.find(([r])=>r.test(n))||null;
+function sujet(t){const n=corrige1(t),o=objets(n);let m=null,s=1;for(const k in SUJETS){let p=SUJETS[k].m.reduce((a,[r,v])=>a+(r.test(n)?v:0),0);o.forEach((x,i)=>{if(x[2]===k)p+=k==='hors'?(/v[ée]hicule|coffre/.test(x[1])?12:x[3]==='elec'?5:4):i?1.5:3});if(p>s){s=p;m=k}}return m}
+const du=l=>l.replace(/^le /,'du ').replace(/^les /,'des ').replace(/^(la |l’)/,'de $1').replace(/^un /,'d’un ').replace(/^de l’eau/,'d’eau');
 const tel=t=>{const m=t.match(/(?:\+|\b00)\d{1,3}[\s.\-]?(?:\(0\))?(?:[\s.\-]?\d){8,11}|\b0\d(?:[\s.\-]?\d){8,10}\b/);return m?m[0].trim():''},mail=t=>(t.match(/[^\s@<>,;:]+@[^\s@<>,;]+\.[a-z]{2,}/i)||[''])[0];
 // « je m'appelle madame Julia » : il retient Julia et la salue
-const CIVIL=/^(?:m\.|mr\.?|mme\.?|mlle|monsieur|madame|mademoiselle)\s+/i,PASNOM=/^(et|je|j|mon|ma|mes|a|à|de|le|la|les|un|une|qui|car|mais|c|il|elle|pour|dans|sur|habite|ai|suis|bonjour|avec|vous|nous|on)$|['’]/i;
+const CIVIL=/^(?:m\.|mr\.?|mme\.?|mlle|monsieur|madame|mademoiselle)\s+/i,PASNOM=/^(et|je|j|mon|ma|mes|a|à|de|le|la|les|un|une|qui|car|mais|c|il|elle|pour|dans|sur|habite|ai|jai|jhabite|suis|ya|y|voila|en|au|aux|du|des|pas|plus|tres|trop|toujours|encore|besoin|probleme|souci|veux|voudrais|cherche|merci|svp|stp|bonjour|avec|vous|nous|on)$|['’]/i;
 const PRESENTE=/(?:je\s*m\s*['’ ]?\s*app?ell?e?s?|je me nomme|mon (?:nom|pr[ée]nom) (?:est|c['’ ]est)|moi c['’ ]?est|je suis (?=(?:m\.|mr|mme|monsieur|madame|mademoiselle)\b))\s+((?:(?:m\.|mr\.?|mme\.?|monsieur|madame|mademoiselle)\s+)?[A-Za-zÀ-ÿ-]+(?:[ ]+[A-Za-zÀ-ÿ'’-]+)?)/i;
-const saluer=()=>{if(d.prenom&&!d.salut){d.salut=1;dit('Bonjour '+d.prenom+' !')}};
-function lire(t){const n=N(t);let reste=t;if(!d.lieu){const l=lieu(n);if(l)d.lieu=l}if(!d.tel)d.tel=tel(t);if(!d.mail)d.mail=mail(t);
- const m=t.match(PRESENTE)||(CIVIL.test(t.trim())&&t.trim().split(/\s+/).length<4&&sujet(n)===null?Object.assign([t,t.trim()],{index:0}):null);if(m){const w=m[1].replace(CIVIL,'').split(/\s+/).filter(Boolean),bon=w[1]&&!PASNOM.test(w[1])&&sujet(N(w[1]))===null;if(w[0]&&!PASNOM.test(w[0])){if(!d.prenom){d.prenom=cap(w[0]);if(bon)d.nom=cap(w[1])}const i=m.index+m[0].length-(w[1]&&!bon?w[1].length:0);reste=(t.slice(0,m.index)+' '+t.slice(i)).replace(/^\s*(bonjour|bonsoir|salut)?[\s,.!;]*(et |, )?/i,'').replace(/\s+/g,' ').trim()}}
+const saluer=()=>{if(d.prenom&&!d.salut){d.salut=1;dit('Bonjour '+d.prenom+' !'+(N(d.prenom)==='julien'?' Tiens, le même prénom que l’artisan !':''))}};
+// « je suis Julien », « c'est Marie », « ici Paul Durand », ou juste « Julien »
+function prenomSeul(t){const m=t.match(/(?:^|[\s,.!])(je suis|jsuis|chuis|c['’ ]?est|ici|de la part de|moi)\s+([A-Za-zÀ-ÿ-]+)(?:\s+([A-Za-zÀ-ÿ'’-]+))?/i),seul=t.trim().match(/^(?:(?:bonjour|bonsoir|salut|coucou|hello)[\s,.!]+)?([A-Za-zÀ-ÿ-]+)(?:\s+([A-Za-zÀ-ÿ'’-]+))?[\s.!]*$/i);
+ if(m){const w=m[2],k=N(w).split('-')[0],dit1=/suis|chuis/i.test(m[1]);if((PRENOMS.has(k)&&(dit1||!/^(claire|rose|marine|martin|noel|max)$/.test(k)))||(dit1&&/^[A-ZÀ-Ý][a-zà-ÿ]{2,}/.test(w)&&!PASNOM.test(w)&&!objets(N(w)).length&&!panne(N(w))&&!/^(locataire|proprietaire|syndic|seule?|desole|presse|client|agent|gerant|gestionnaire|retraite|handicape)/.test(N(w))))return{i:m.index,l:m[0].length,w:[w,m[3]].filter(Boolean)}}
+ if(seul&&!/^(bonjour|bonsoir|salut|coucou|hello)[ ,.!]+julien\W*$/.test(N(t))&&PRENOMS.has(N(seul[1]).split('-')[0])&&(!seul[2]||sujet(N(seul[2]))===null&&!panne(N(seul[2]))&&!PASNOM.test(seul[2])))return{i:0,l:t.length,w:[seul[1],seul[2]].filter(Boolean)};return null}
+function lire(t){const n=N(t);let reste=t;if(!d.lieu){const l=lieu(n)||lieu(corrige1(n));if(l)d.lieu=l}if(!d.tel)d.tel=tel(t);if(!d.mail)d.mail=mail(t);
+ {let m=t.match(PRESENTE),r=m?{i:m.index,l:m[0].length,w:m[1].replace(CIVIL,'').split(/\s+/).filter(Boolean)}:CIVIL.test(t.trim())&&t.trim().split(/\s+/).length<4&&sujet(n)===null?{i:0,l:t.length,w:t.trim().replace(CIVIL,'').split(/\s+/)}:prenomSeul(t);
+ if(r&&r.w[0]&&!PASNOM.test(r.w[0])){const fin=t.slice(r.i+r.l),b=r.w[1]&&!PASNOM.test(r.w[1])&&sujet(N(r.w[1]))===null&&!panne(N(r.w[1]))&&/^\s*($|[,.!;:]|et\b)/.test(fin);if(!d.prenom){d.prenom=cap(r.w[0]);if(b)d.nom=cap(r.w[1])}
+  const k=r.i+r.l-(r.w[1]&&!b?r.w[1].length:0);reste=(t.slice(0,r.i)+' '+t.slice(k)).replace(/^\s*(bonjour|bonsoir|salut|coucou|hello)?[\s,.!;:]*(et |, )?/i,'').replace(/\s+/g,' ').trim()}}
  if(!d.rue){const r=t.match(/\b\d{1,4}\s?(?:bis|ter|[a-d]\b)?,?\s+(?:rue|avenue|av\.|route|chemin|impasse|place|all[ée]e|boulevard|quai|passage|square)\s+[^,.;\n]+/i);if(r)d.rue=r[0].trim().replace(/\s+(?:à|a)\s+\S+$/,'')}
  if(/urgen|tout de suite|\bvite\b|au secours|coule partout|inond/.test(n))d.urgent=1;return reste}
 // ---------- Un mot gentil, adapté à la situation, une seule fois ----------
 const couper=()=>{if(!d.coupe){d.coupe=1;dit('Le premier geste : coupez l’arrivée d’eau générale, souvent près du compteur.','al')}};
 function coeur(){if(d.coeur)return;d.coeur=1;mots();if(d.sujet==='fuite'&&/eau partout|coule partout|inond|beaucoup d eau|eclate/.test(N(d.souci||''))){d.urgent=1;couper()}}
-function mots(){const n=N(d.souci||''),a=x=>dit(x);
+function mots(){const n=corrige1(N(d.souci||'')),a=x=>dit(x);
  if(/cambriol|effraction/.test(n))return a('Je suis vraiment désolé pour vous. C’est un choc, prenez votre temps.');
  if(/panique|stress|\bpeur|marre|\bgalere|desesper|pleure|au secours|aidez|catastrophe|horrible/.test(n))return a('Je comprends, c’est éprouvant. Respirez, on va avancer pas à pas, ensemble.');
  switch(d.sujet){
  case'serrure':return a(/dehors|enferme|claque/.test(n)?'Oh, se retrouver coincé dehors, ce n’est vraiment pas drôle. Pas de panique, voyons tout de suite quoi faire.':'Une porte qui fait des siennes, c’est stressant. Pas de panique, on va regarder ça ensemble.');
  case'volet':return a('Ah, les volets, ça lâche toujours au mauvais moment ! Pas de panique, on va regarder ça ensemble.');
- case'fuite':return a(/fuit|coule|inond|\beau\b/.test(n)?'Aïe, voir de l’eau couler chez soi, ça inquiète. Pas de panique, on prend les choses dans l’ordre.':'Aïe, ce n’est pas agréable au quotidien. Pas de panique, on va regarder ça ensemble.');
- case'poser':return a('Ah, ces petites choses qu’on remet toujours à plus tard ! Vous avez bien fait de venir.');
+ case'fuite':if(d.pan&&d.pan[2]==='froid')return a('Aïe, pas d’eau chaude, ce n’est vraiment pas agréable, surtout en hiver. Pas de panique, on va regarder ça ensemble.');return a((d.pan&&d.pan[2]==='fuite')||/inond|eau (partout|au plafond)/.test(n)?'Aïe, voir de l’eau couler chez soi, ça inquiète. Pas de panique, on prend les choses dans l’ordre.':'Aïe, ce n’est pas agréable au quotidien. Pas de panique, on va regarder ça ensemble.');
+ case'poser':return a(d.pan&&!/pose|changer/.test(d.pan[2])?'Ah, c’est agaçant, ce genre de chose. Pas de panique, on va regarder ça ensemble.':'Ah, ces petites choses qu’on remet toujours à plus tard ! Vous avez bien fait de venir.');
  case'bain':return a('Oh, un beau projet !');
+ case'hors':return a('Pas d’inquiétude, on va voir ce qu’on peut faire.');
  case'pro':return a('Gérer des logements, ce n’est pas de tout repos. Voyons comment vous simplifier la vie.');
  case'abo':return a('Bonne idée : avoir l’esprit tranquille, ça n’a pas de prix.')}}
 const OK=()=>d.muet?(d.muet=0,''):['C’est noté.','Parfait, merci.','Très bien.'][(d.ok=(d.ok||0)+1)%3]+' ';
@@ -74,21 +220,33 @@ const vide=()=>choix([]);
 const debut=()=>{const q={prenom:d.prenom,nom:d.nom,rue:d.rue,lieu:d.lieu,tel:d.tel,mail:d.mail,salut:d.salut};d=q;corrige=envoi=0;dit('Un souci à la maison ? Pas de panique. Racontez-moi ce qui se passe, avec vos mots.');attend('souci','Mon volet ne descend plus…');choix(LISTE)};
 function choisi(k){d.sujet=k;d.besoin=SUJETS[k].b;coeur();precise()}
 // Une question pour mieux comprendre, sauf si la réponse est déjà dans la phrase
-function precise(){const n=N(d.souci||''),q=(t,o)=>{d.q=t;dit(t);attend('detail');choix(o.map(x=>[x,()=>detail(x)]))};
+function geste(){const k=d.cle,p=d.pan&&d.pan[2],g=GESTES[k+':'+p]||GESTES[k+':*']||GESTES['*:'+p];if(g&&!d.geste){d.geste=1;d.coupe=d.coupe||k==='chauffe'||k==='wc'||k==='evier'||k==='machine';dit(g,'al')}}
+function precise(){const n=corrige1(N(d.souci||'')),q=(t,o)=>{d.q=t;dit(t);attend('detail');choix(o.map(x=>[x,()=>detail(x)]))};
+ if(d.souci&&!['pro','bain','abo'].includes(d.sujet)){regarde();
+  if(d.sujet==='hors'){dit('Je ne suis pas sûr que Julien s’occupe de ça. Je lui transmets votre demande, et il vous dira franchement s’il peut vous aider.');return detail('')}
+  if(/dehors|enferme|(porte|elle|s est) .{0,8}claque/.test(n)&&d.sujet==='serrure')return bloque();
+  geste();const Q=QUESTIONS[d.cle],z=Q&&(Q[d.pan&&d.pan[2]]||Q.autre);if(z)return z[2].test(n)?detail(''):q(z[0],z[1]);
+  if(d.cle==='battant'||d.cle==='store')return d.pan?detail(''):q('Qu’est-ce qui ne va pas ?',['C’est bloqué','C’est cassé','C’est pour une pose']);
+  if(d.sujet==='fuite'){if(d.pan&&d.pan[2]!=='fuite')return detail('');if(d.pan)return/goutt|partout|beaucoup|inond|suint/.test(n)?detail(''):q('C’est plutôt du goutte-à-goutte, ou ça coule vraiment ?',['Du goutte-à-goutte','Ça coule vraiment','Je ne sais pas']);return q('Et qu’est-ce qui se passe exactement ?',['Ça fuit','C’est bouché','C’est cassé','C’est à remplacer'])}
+  if(d.sujet==='serrure'&&d.pan&&d.pan[2]==='changer')return q('C’est pour quelle raison ?',['J’ai perdu une clé','Elle marche mal','Je viens d’emménager']);
+  if(d.sujet==='serrure'&&d.pan&&/frotte|bruit|pose/.test(d.pan[2]))return detail('');
+  if(d.sujet==='serrure'&&!d.pan)return q('Et qu’est-ce qui se passe exactement ?',['Ça ferme mal','C’est bloqué','C’est cassé','C’est à remplacer']);
+  if(d.sujet==='poser'&&d.pan&&d.pan[2]!=='pose')return detail('')}
  switch(d.sujet){
- case'serrure':if(/dehors|enferme|claque/.test(n))return bloque();if(/cambriol|effraction/.test(n))return detail('');if(!d.souci)return q('Que se passe-t-il avec la porte ou la serrure ?',['Je suis bloqué dehors','La clé tourne mal','La porte ferme mal','Changer la serrure']);return q('Arrivez-vous encore à fermer la porte à clé ?',['Oui, ça ferme','Non, ça ne ferme plus','Je suis bloqué dehors']);
+ case'serrure':if(/dehors|enferme|claque/.test(n))return bloque();if(!d.souci)return q('Que se passe-t-il avec la porte ou la serrure ?',['Je suis bloqué dehors','La clé tourne mal','La porte ferme mal','Changer la serrure']);return q('Arrivez-vous encore à fermer la porte à clé ?',['Oui, ça ferme','Non, ça ne ferme plus','Je suis bloqué dehors']);
  case'volet':if(!d.souci)return q('Que fait votre volet ?',['Il ne descend plus','Il ne monte plus','Il est de travers','Des lames sont cassées']);if(/moteur|electri|telecommande|interrupteur|sangle|manivelle|manuel/.test(n))return detail('');return q('Votre volet marche avec quoi ?',['Un moteur','Une sangle ou une manivelle','Je ne sais pas']);
  case'fuite':if(!d.souci)return q('Qu’est-ce qui ne va pas ?',['Un robinet goutte','Les WC coulent','Ça fuit sous l’évier','C’est bouché']);if(/bouche/.test(n)&&!/fuit|coule/.test(n)||/goutte/.test(n))return detail('');return q('Est-ce que l’eau coule en ce moment ?',['Oui, elle coule','Un peu, goutte à goutte','Non, ça ne coule pas']);
  case'poser':if(!d.souci)return q('Qu’avez-vous à poser ou à réparer ?',['Une étagère','Une tringle ou un cadre','Une porte qui frotte','Du parquet stratifié']);if(/grince|frotte|repar|casse|ferme/.test(n))return detail('');return /parquet|stratifi/.test(n)?q('Quelle surface environ ?',['Moins de 15 m²','15 à 30 m²','Plus de 30 m²']):q('Avez-vous déjà le matériel à poser ?',['Oui, je l’ai','Pas encore']);
+ case'hors':return detail('');
  case'pro':if(/airbnb|voyageur|saisonnier|concierger/.test(n))d.besoin='Abonnement Business et Airbnb';if(/\d+ (logement|appartement|lot|immeuble|maison|studio)/.test(n))return detail('');return q('Combien de logements gérez-vous ?',['Un seul logement','2 à 10 logements','Plus de 10 logements']);
- case'bain':dit('Julien prend quelques salles de bain dans l’année, selon son planning.');return q('Quel est votre projet ?',['Tout refaire','Une douche à la place de la baignoire','Juste quelques réparations']);
+ case'bain':dit('Julien prend quelques salles de bain dans l’année, selon son planning.');if(/par une douche|refaire|renov/.test(n))return detail('');return q('Quel est votre projet ?',['Tout refaire','Une douche à la place de la baignoire','Juste quelques réparations']);
  case'abo':return q('C’est pour une maison ou un appartement ?',['Une maison','Un appartement'])}
  detail('')}
 function bloque(){d.urgent=1;if(!/dehors|claque|enferme/.test(N(d.souci||'')))d.souci=(d.souci?d.souci+'. ':'')+'Je suis bloqué dehors';dit('Le plus rapide est d’appeler Julien.\nPréparez une pièce d’identité et un justificatif : bail, quittance, titre de propriété ou attestation d’assurance.');if(R.ouverture)dit(R.ouverture+' Pour une urgence avant cette date, voyez avec un autre serrurier.','al');attend('coord');choix([['Appeler Julien','tel:+33646664222','f'],['Laisser mes coordonnées',()=>suite()],['Autre question',debut,'s']])}
 function detail(x){if(/bloquee? dehors/.test(N(x)))return bloque();if(x){if(!d.souci)d.souci=x;else d.detail=/^(oui|non|un peu|ouais)\W*$/i.test(x)&&d.q?d.q+' '+x:x}
  const n=N((d.souci||'')+' '+(d.detail||''));
- if(d.sujet==='fuite'&&/elle coule|coule partout|inond|sous l evier|fuit/.test(n)&&!/ne coule pas/.test(n))couper();
- if(d.sujet==='volet')dit('Si vous pouvez, préparez une photo du volet et de l’étiquette du moteur. Cela aide Julien à prévoir la bonne pièce.');
+ if(d.sujet==='fuite'&&/coule vraiment|elle coule|coule partout|inond/.test(n)&&!/ne coule pas/.test(n))couper();
+ if(d.sujet==='volet'&&!/battant|store|sangle/.test(d.cle||''))dit('Si vous pouvez, préparez une photo du volet et de l’étiquette du moteur. Cela aide Julien à prévoir la bonne pièce.');
  suite()}
 // Il demande seulement ce qui manque encore
 function suite(){
@@ -102,16 +260,16 @@ function suite(){
  if(!d.tel){dit(OK()+'À quel numéro Julien peut-il vous appeler ?');attend('tel','06 12 34 56 78','tel','tel');return vide()}
  if(!d.mail){dit(OK()+'Dernière question : votre adresse e-mail ?');attend('mail','vous@exemple.fr','email','email');return choix([['Je n’ai pas d’e-mail',()=>{d.mail='aucun';suite()},'s']])}
  recap()}
-function commune(v){d.lieu=lieu(N(v))||{v:cap(v.trim()),z:0};suite()}
+function commune(v){d.lieu=lieu(N(v))||lieu(corrige1(N(v)))||{v:cap(v.trim()),z:0};suite()}
 function tarifLieu(){d.prixDit=1;const z=d.lieu.z,n=N((d.souci||'')+' '+(d.detail||''));
  if(d.sujet==='abo')dit('L’abonnement maison est à 19 € TTC par mois et par logement, avec un engagement de 12 mois : deux contrôles par an et la priorité en cas de panne.');
- else if(d.sujet==='pro'||d.sujet==='bain');
+ else if(['pro','bain','hors'].includes(d.sujet));
  else if(/parquet|stratifi/.test(n))dit('Pour un parquet, le prix dépend de la surface et de l’état du sol. Julien vous fait un devis.');
  else if(d.sujet==='poser'&&/kembs/i.test(d.lieu.v)){d.besoin='Le Petit Coup de Main';dit('À Kembs, il y a le Petit Coup de Main : 98 € TTC, déplacement compris, pour 30 minutes maximum. Vous achetez le matériel, Julien le pose.')}
  else if(z)dit('Pour vous donner une idée : '+(z===1?P1:P2)+' TTC pour une heure, déplacement compris, en semaine. Les pièces sont en plus, toujours sur devis.');
  else dit('Julien regardera s’il peut venir chez vous, et vous donnera le prix avant de se déplacer.');
  suite()}
-const fiche=()=>['Besoin : '+(d.besoin||'Autre')+(d.urgent?' (urgent)':''),'Souci : '+(d.souci||'à préciser')+(d.detail?' / '+d.detail:''),'Nom : '+d.nom,'Prénom : '+d.prenom,'Adresse : '+d.rue+(lieu(N(d.rue))?'':', '+d.lieu.v),'Téléphone : '+d.tel,'E-mail : '+d.mail].join('\n');
+const fiche=()=>['Besoin : '+(d.besoin||'Autre')+(d.urgent?' (urgent)':''),'Souci : '+(d.souci||'à préciser')+(d.detail?' / '+d.detail:'')+(d.plus?' / '+d.plus:''),'Nom : '+d.nom,'Prénom : '+d.prenom,'Adresse : '+d.rue+(lieu(N(d.rue))?'':', '+d.lieu.v),'Téléphone : '+d.tel,'E-mail : '+d.mail].join('\n');
 const PAR=()=>{const u=encodeURIComponent('Bonjour Julien,\n'+fiche());return[['WhatsApp','https://wa.me/33646664222?text='+u],['SMS','sms:+33646664222?&body='+u]]};
 function recap(){fin=1;attend('recap','Une question ?');dit('Merci '+d.prenom+', j’ai tout noté. Vous voulez bien relire ?');dit(fiche(),'v');if(R.ouverture)dit(R.ouverture,'al');
  const p=el('p',{className:'as-n'},'Vos coordonnées servent uniquement à vous répondre. ',el('a',{href:L('mentions-legales','#donnees'),textContent:'En savoir plus',target:'_blank'}));log.append(p);
@@ -130,6 +288,11 @@ function prix(){dit('Une heure de dépannage, déplacement compris, en semaine :
 function abo(){dit('Deux abonnements, par mois et par logement :\nMaison : 19 € TTC\nSyndic, agence ou Airbnb : 40 € TTC\nChacun comprend deux contrôles par an et la priorité en cas de panne. L’engagement est de 12 mois.');if(etape!=='souci')return reprise();choix([['La maison m’intéresse',()=>choisi('abo'),'f'],['Je gère des logements',()=>choisi('pro')],lien('Voir les détails','abonnement-entretien'),['Autre question',debut,'s']])}
 const DANGER=[[/(enfant|bebe|\bfils\b|\bfille\b|grand.?mere|personne agee).{0,40}(enferme|coince|bloque)|(enferme|coince|bloque).{0,25}(enfant|bebe|\bfils\b|\bfille\b)/,()=>{dit('Si quelqu’un est enfermé et risque quelque chose, appelez tout de suite le 18 ou le 112. Restez près de la porte et parlez-lui, votre voix le rassure.','al');choix([['Appeler le 112','tel:112','f'],['Appeler Julien','tel:+33646664222'],['Autre question',debut,'s']]);return 0}],[/\bgaz\b|fumee|incendie|\bau feu\b|electrocut|etincelle/,()=>{dit('S’il y a un danger, sortez et appelez le 18 ou le 112. N’attendez pas la réponse de Julien.','al');choix([['Appeler le 112','tel:112','f'],['Autre question',debut,'s']]);return 0}],[/cambriol|effraction/,()=>{dit('Appelez d’abord le 17 et ne touchez à rien. Julien peut ensuite s’occuper de la porte.','al');return 1}]];
 const INFOS=[
+[/photo|image|video/,()=>{dit('Oui, une photo aide beaucoup ! Envoyez-la à Julien sur WhatsApp, Messenger ou par SMS, au '+TEL+'.');reprise()}],
+[/parler a (julien|quelqu|un humain|une personne)|un vrai|un conseiller|rappel/,()=>{dit('Bien sûr. Vous pouvez appeler Julien au '+TEL+'. Ou laissez-moi vos coordonnées, je lui transmets tout.');reprise()}],
+[/devis.{0,12}(gratuit|payant)|(gratuit|payant).{0,12}devis/,()=>{dit('Le devis est compris dans le déplacement : '+ttc(T.zone1)+' TTC autour de Kembs, '+ttc(T.zone2)+' TTC vers Mulhouse ou le Sundgau. Cette somme reste due si vous refusez ensuite le devis.');reprise()}],
+[/garanti|assur(ance|e)\b|decennale/,()=>{dit('Très bonne question. Julien vous répondra précisément : je l’ajoute à votre demande.');if(d.souci)d.souci+=' (question sur l’assurance ou la garantie)';else d.plus='question sur l’assurance ou la garantie';reprise()}],
+[/\bnul\b|\bnulle\b|comprend(s|ez)? rien|\bbete\b|idiot|inutile/,()=>{dit('Pardon, je fais de mon mieux et j’apprends encore. Si vous préférez, appelez directement Julien au '+TEL+'.');reprise()}],
 [/\bnuit|dimanche|ferie|week|samedi/,rep('Julien travaille du lundi au vendredi de 8 h à 19 h, et le samedi de 9 h à 17 h, avec 25 % de plus sur la main-d’œuvre.\nLa nuit, le dimanche et les jours fériés : seulement pour une urgence d’accès, après accord au téléphone, avec 50 % de plus.')],
 [/horaire|ouvrez|etes ouvert|\bquand\b|delai|disponib|\blibre|rendez.vous/,()=>{dit('Julien travaille du lundi au vendredi de 8 h à 19 h, et le samedi de 9 h à 17 h. Pour une date, il regarde son planning et vous répond.');if(R.ouverture)dit(R.ouverture,'al');reprise()}],
 [/cheque|\bcarte\b|especes|virement|payer|paiement/,rep('Vous pouvez régler par carte bancaire, virement instantané ou espèces, dans la limite légale. Les chèques ne sont pas acceptés.')],
@@ -140,17 +303,20 @@ const INFOS=[
 [/qui (es|etes)|robot|humain|experience/,rep('Je suis l’assistant automatique du site. Julien, lui, est un vrai artisan : 26 ans dans la maintenance à l’EuroAirport Bâle-Mulhouse. C’est lui qui vous répondra et qui viendra.')],
 [/(votre|le|quel) (numero|telephone|mail|adresse)|joindre|contacter/,rep('Téléphone : '+TEL+'\nE-mail : contact@lecoupdemain-services.fr')]];
 const TYPES=()=>choix([['Une porte, une serrure','serrure'],['Un volet roulant','volet'],['De la plomberie','fuite'],['Un petit travail','poser'],['Une salle de bain','bain'],['Autre chose','']].map(([x,k])=>[x,()=>k?choisi(k):(d.besoin='Autre',d.sujet='autre',suite())]));
+function regarde(){const n=corrige1(N(d.souci||'')),o=objets(n).filter(x=>x[2]===d.sujet);d.obj=o[0]||null;d.pan=panne(n);d.obj2=/ et /.test(n)&&objets(n).find(x=>x[2]!==d.sujet&&x[2]!=='hors')||null;if(d.pan&&/perdu|clecasse/.test(d.pan[2]))d.obj=OBJETS.find(x=>x[3]==='cle');if(d.pan&&d.pan[2]==='froid'&&!d.obj)d.obj=OBJETS.find(x=>x[3]==='chauffe');d.cle=d.obj?d.obj[3]:''}
+function resume(s){const o=d.obj,p=d.pan;let x;if(o&&!['pro','abo','bain'].includes(s)){x='il s’agit '+du(o[1]);if(d.obj2)x+=' et '+du(d.obj2[1]);if(p)x+=', '+(p[2]==='fuite'&&o[3]==='degat'?'et ça continue de couler':p[1])}else x='c’est '+SUJETS[s].t;return'Si je comprends bien, '+x+'.'+(d.lieu?' Vous êtes à '+d.lieu.v+'.':'')+(d.urgent?' Et c’est urgent.':'')+' C’est bien ça ?'}
 function souci(t,n){const s=sujet(n),q=INFOS.find(([r])=>r.test(n)),qst=/\?|^(combien|quand|est ce|quel|vous )/.test(n),prx=/combien|prix|tarif|coute/.test(n);
- if(!N(t).replace(/[^a-z]/g,'')||/^(bonjour|salut|bonsoir|hello|coucou)[ !.,]*(julien)?[ !.]*$/.test(n)){if(!d.salut){d.salut=1;dit('Bonjour !')}dit('Qu’est-ce qui ne va pas chez vous ?');attend('souci','Mon volet ne descend plus…');return choix(LISTE)}
+ if(!N(t).replace(/[^a-z]/g,'')||/^(bonjour|salut|bonsoir|hello|coucou)[ !.,]*(julien|madame|monsieur|a tous)?[ !.]*$/.test(n)){if(!d.salut){d.salut=1;dit('Bonjour !')}dit('Qu’est-ce qui ne va pas chez vous ?');attend('souci','Mon volet ne descend plus…');return choix(LISTE)}
  if(/^(merci.*|ok|d accord|au revoir)[ !.]*$/.test(n)){dit('Avec plaisir. Prenez soin de vous !');return vide()}
  if(q&&(!s||(qst&&!prx)))return q[1]();
  if(s==='abo'&&!/souscri|voudrais|veux|m interesse|prendre/.test(n))return abo();
  d.souci=t;
- if(s){d.sujet=s;d.besoin=SUJETS[s].b;coeur();dit('Si je comprends bien, c’est '+SUJETS[s].t+(d.lieu?', à '+d.lieu.v:'')+(d.urgent?', et c’est urgent':'')+'. C’est ça ?');attend('confirme');return choix([['Oui',precise],['Non, autre chose',autre]])}
- dit('Pas d’inquiétude, on va y arriver. Pour être sûr de bien comprendre, c’est plutôt pour…');attend('type');TYPES()}
+ if(s){d.sujet=s;d.besoin=SUJETS[s].b;regarde();coeur();dit(resume(s));attend('confirme');return choix([['Oui',precise],['Non, autre chose',autre]])}
+ if(/panique|stress|\bpeur|marre|\bgalere|desesper|pleure|au secours|aidez|\bhelp\b|\bseule?\b/.test(n)){d.coeur=1;dit('Je comprends, et vous avez bien fait de me parler. Respirez, on va avancer pas à pas, ensemble.');dit('C’est plutôt pour…')}
+ else dit('Pas d’inquiétude, on va y arriver. Pour être sûr de bien comprendre, c’est plutôt pour…');attend('type');TYPES()}
 function autre(){d.sujet=d.besoin='';dit('Pardon, j’ai mal compris ! C’est plutôt pour…');attend('type');TYPES()}
 function traite(t){const n=N(t);
- for(const[r,g]of DANGER)if(r.test(n)){if(!g())return;break}
+ const nd=n.replace(/detecteurs?( de| a)? fumee/,'');for(const[r,g]of DANGER)if(r.test(nd)){if(!g())return;break}
  // Une question posée au milieu : il répond, puis il reprend où il en était
  if(!['souci','confirme','mail','recap','fini'].includes(etape)&&/\?|^(combien|quand|c est combien|vous )/.test(n)){const q=INFOS.find(([r])=>r.test(n));if(q)return q[1]()}
  let reste=t;if(!['nom','famille','rue','lieu'].includes(etape)){reste=lire(t);saluer()}
