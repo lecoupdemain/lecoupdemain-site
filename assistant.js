@@ -50,12 +50,29 @@ function lire(t){const n=N(t);let reste=t;if(!d.lieu){const l=lieu(n);if(l)d.lie
  const m=t.match(PRESENTE)||(CIVIL.test(t.trim())&&t.trim().split(/\s+/).length<4&&sujet(n)===null?Object.assign([t,t.trim()],{index:0}):null);if(m){const w=m[1].replace(CIVIL,'').split(/\s+/).filter(Boolean),bon=w[1]&&!PASNOM.test(w[1])&&sujet(N(w[1]))===null;if(w[0]&&!PASNOM.test(w[0])){if(!d.prenom){d.prenom=cap(w[0]);if(bon)d.nom=cap(w[1])}const i=m.index+m[0].length-(w[1]&&!bon?w[1].length:0);reste=(t.slice(0,m.index)+' '+t.slice(i)).replace(/^\s*(bonjour|bonsoir|salut)?[\s,.!;]*(et |, )?/i,'').replace(/\s+/g,' ').trim()}}
  if(!d.rue){const r=t.match(/\b\d{1,4}\s?(?:bis|ter|[a-d]\b)?,?\s+(?:rue|avenue|av\.|route|chemin|impasse|place|all[ée]e|boulevard|quai|passage|square)\s+[^,.;\n]+/i);if(r)d.rue=r[0].trim().replace(/\s+(?:à|a)\s+\S+$/,'')}
  if(/urgen|tout de suite|\bvite\b|au secours|coule partout|inond/.test(n))d.urgent=1;return reste}
+// ---------- Un mot gentil, adapté à la situation, une seule fois ----------
+const couper=()=>{if(!d.coupe){d.coupe=1;dit('Le premier geste : coupez l’arrivée d’eau générale, souvent près du compteur.','al')}};
+function coeur(){if(d.coeur)return;d.coeur=1;mots();if(d.sujet==='fuite'&&/eau partout|coule partout|inond|beaucoup d eau|eclate/.test(N(d.souci||''))){d.urgent=1;couper()}}
+function mots(){const n=N(d.souci||''),a=x=>dit(x);
+ if(/cambriol|effraction/.test(n))return a('Je suis vraiment désolé pour vous. C’est un choc, prenez votre temps.');
+ if(/panique|stress|\bpeur|marre|\bgalere|desesper|pleure|au secours|aidez|catastrophe|horrible/.test(n))return a('Je comprends, c’est éprouvant. Respirez, on va avancer pas à pas, ensemble.');
+ switch(d.sujet){
+ case'serrure':return a(/dehors|enferme|claque/.test(n)?'Oh, se retrouver coincé dehors, ce n’est vraiment pas drôle. Pas de panique, voyons tout de suite quoi faire.':'Une porte qui fait des siennes, c’est stressant. Pas de panique, on va regarder ça ensemble.');
+ case'volet':return a('Ah, les volets, ça lâche toujours au mauvais moment ! Pas de panique, on va regarder ça ensemble.');
+ case'fuite':return a(/fuit|coule|inond|\beau\b/.test(n)?'Aïe, voir de l’eau couler chez soi, ça inquiète. Pas de panique, on prend les choses dans l’ordre.':'Aïe, ce n’est pas agréable au quotidien. Pas de panique, on va regarder ça ensemble.');
+ case'poser':return a('Ah, ces petites choses qu’on remet toujours à plus tard ! Vous avez bien fait de venir.');
+ case'bain':return a('Oh, un beau projet !');
+ case'pro':return a('Gérer des logements, ce n’est pas de tout repos. Voyons comment vous simplifier la vie.');
+ case'abo':return a('Bonne idée : avoir l’esprit tranquille, ça n’a pas de prix.')}}
+const OK=()=>d.muet?(d.muet=0,''):['C’est noté.','Parfait, merci.','Très bien.'][(d.ok=(d.ok||0)+1)%3]+' ';
 // ---------- La conversation ----------
 const MENU=()=>[['Une porte, une serrure',()=>choisi('serrure')],['Un volet roulant',()=>choisi('volet')],['Une fuite, un robinet',()=>choisi('fuite')],['Un objet à poser',()=>choisi('poser')],['Les prix',prix],['Les abonnements',abo],['Je gère des logements',()=>choisi('pro')],['Une salle de bain',()=>choisi('bain')]];
+// Au départ, pas de cases : juste une question. La liste reste à portée de ceux qui n'aiment pas écrire.
+const LISTE=[['Je préfère choisir dans une liste',()=>{dit('D’accord, choisissez :');attend('souci');choix(MENU())},'s']];
 function attend(e,place='Écrivez ici',type='text',auto='off'){etape=e;champ.type=type;champ.placeholder=place;champ.autocomplete=auto;champ.name=auto==='off'?'reponse':auto}
 const vide=()=>choix([]);
-const debut=()=>{const q={prenom:d.prenom,nom:d.nom,rue:d.rue,lieu:d.lieu,tel:d.tel,mail:d.mail,salut:d.salut};d=q;corrige=envoi=0;dit('Dites-moi ce qui ne va pas, avec vos mots. Par exemple : « mon volet ne descend plus ».');attend('souci','Mon volet ne descend plus…');choix(MENU())};
-function choisi(k){d.sujet=k;d.besoin=SUJETS[k].b;precise()}
+const debut=()=>{const q={prenom:d.prenom,nom:d.nom,rue:d.rue,lieu:d.lieu,tel:d.tel,mail:d.mail,salut:d.salut};d=q;corrige=envoi=0;dit('Un souci à la maison ? Pas de panique. Racontez-moi ce qui se passe, avec vos mots.');attend('souci','Mon volet ne descend plus…');choix(LISTE)};
+function choisi(k){d.sujet=k;d.besoin=SUJETS[k].b;coeur();precise()}
 // Une question pour mieux comprendre, sauf si la réponse est déjà dans la phrase
 function precise(){const n=N(d.souci||''),q=(t,o)=>{d.q=t;dit(t);attend('detail');choix(o.map(x=>[x,()=>detail(x)]))};
  switch(d.sujet){
@@ -70,7 +87,7 @@ function precise(){const n=N(d.souci||''),q=(t,o)=>{d.q=t;dit(t);attend('detail'
 function bloque(){d.urgent=1;if(!/dehors|claque|enferme/.test(N(d.souci||'')))d.souci=(d.souci?d.souci+'. ':'')+'Je suis bloqué dehors';dit('Le plus rapide est d’appeler Julien.\nPréparez une pièce d’identité et un justificatif : bail, quittance, titre de propriété ou attestation d’assurance.');if(R.ouverture)dit(R.ouverture+' Pour une urgence avant cette date, voyez avec un autre serrurier.','al');attend('coord');choix([['Appeler Julien','tel:+33646664222','f'],['Laisser mes coordonnées',()=>suite()],['Autre question',debut,'s']])}
 function detail(x){if(/bloquee? dehors/.test(N(x)))return bloque();if(x){if(!d.souci)d.souci=x;else d.detail=/^(oui|non|un peu|ouais)\W*$/i.test(x)&&d.q?d.q+' '+x:x}
  const n=N((d.souci||'')+' '+(d.detail||''));
- if(d.sujet==='fuite'&&/elle coule|coule partout|inond|sous l evier|fuit/.test(n)&&!/ne coule pas/.test(n))dit('En attendant, coupez l’arrivée d’eau générale, souvent près du compteur.','al');
+ if(d.sujet==='fuite'&&/elle coule|coule partout|inond|sous l evier|fuit/.test(n)&&!/ne coule pas/.test(n))couper();
  if(d.sujet==='volet')dit('Si vous pouvez, préparez une photo du volet et de l’étiquette du moteur. Cela aide Julien à prévoir la bonne pièce.');
  suite()}
 // Il demande seulement ce qui manque encore
@@ -78,12 +95,12 @@ function suite(){
  if(corrige){corrige=0;return recap()}
  if(!d.lieu){dit('Dans quelle commune êtes-vous ?');attend('lieu','Votre commune','text','address-level2');return choix(['Kembs','Saint-Louis','Huningue','Sierentz','Mulhouse'].map(v=>[v,()=>commune(v)]))}
  if(!d.prixDit)return tarifLieu();
- if(!d.intro&&!(d.prenom&&d.nom&&d.rue&&d.tel&&d.mail)){d.intro=1;dit('Je prépare votre demande. Il me faut vos coordonnées pour que Julien puisse vous répondre.')}
+ if(!d.intro&&!(d.prenom&&d.nom&&d.rue&&d.tel&&d.mail)){d.intro=1;dit((d.prenom?'On y est presque, '+d.prenom+'. ':'On y est presque. ')+'Encore quelques informations, et Julien aura tout pour vous répondre.')}
  if(!d.prenom){dit('Votre prénom et votre nom ?');attend('nom','Prénom et nom','text','name');return vide()}
- if(!d.nom){dit(d.prenom+', quel est votre nom de famille ?');attend('famille','Votre nom','text','family-name');return vide()}
- if(!d.rue){dit('Votre adresse ? Le numéro et la rue.');attend('rue','12 rue du Rhin','text','street-address');return vide()}
- if(!d.tel){dit('Votre numéro de téléphone ?');attend('tel','06 12 34 56 78','tel','tel');return vide()}
- if(!d.mail){dit('Et votre adresse e-mail ?');attend('mail','vous@exemple.fr','email','email');return choix([['Je n’ai pas d’e-mail',()=>{d.mail='aucun';suite()},'s']])}
+ if(!d.nom){dit('Quel est votre nom de famille ?');attend('famille','Votre nom','text','family-name');return vide()}
+ if(!d.rue){dit(OK()+'Quelle est votre adresse ? Le numéro et la rue.');attend('rue','12 rue du Rhin','text','street-address');return vide()}
+ if(!d.tel){dit(OK()+'À quel numéro Julien peut-il vous appeler ?');attend('tel','06 12 34 56 78','tel','tel');return vide()}
+ if(!d.mail){dit(OK()+'Dernière question : votre adresse e-mail ?');attend('mail','vous@exemple.fr','email','email');return choix([['Je n’ai pas d’e-mail',()=>{d.mail='aucun';suite()},'s']])}
  recap()}
 function commune(v){d.lieu=lieu(N(v))||{v:cap(v.trim()),z:0};suite()}
 function tarifLieu(){d.prixDit=1;const z=d.lieu.z,n=N((d.souci||'')+' '+(d.detail||''));
@@ -96,22 +113,22 @@ function tarifLieu(){d.prixDit=1;const z=d.lieu.z,n=N((d.souci||'')+' '+(d.detai
  suite()}
 const fiche=()=>['Besoin : '+(d.besoin||'Autre')+(d.urgent?' (urgent)':''),'Souci : '+(d.souci||'à préciser')+(d.detail?' / '+d.detail:''),'Nom : '+d.nom,'Prénom : '+d.prenom,'Adresse : '+d.rue+(lieu(N(d.rue))?'':', '+d.lieu.v),'Téléphone : '+d.tel,'E-mail : '+d.mail].join('\n');
 const PAR=()=>{const u=encodeURIComponent('Bonjour Julien,\n'+fiche());return[['WhatsApp','https://wa.me/33646664222?text='+u],['SMS','sms:+33646664222?&body='+u]]};
-function recap(){fin=1;attend('recap','Une question ?');dit('Voici votre demande, '+d.prenom+'. Tout est juste ?');dit(fiche(),'v');if(R.ouverture)dit(R.ouverture,'al');
+function recap(){fin=1;attend('recap','Une question ?');dit('Merci '+d.prenom+', j’ai tout noté. Vous voulez bien relire ?');dit(fiche(),'v');if(R.ouverture)dit(R.ouverture,'al');
  const p=el('p',{className:'as-n'},'Vos coordonnées servent uniquement à vous répondre. ',el('a',{href:L('mentions-legales','#donnees'),textContent:'En savoir plus',target:'_blank'}));log.append(p);
  choix([['Envoyer à Julien',envoyer,'f'],['Corriger',corriger],...PAR()])}
 function corriger(){dit('Que voulez-vous corriger ?');const c=(t,q,...a)=>[t,()=>{corrige=1;dit(q);attend(...a);vide()}];choix([c('Le souci','Décrivez le souci avec vos mots.','resouci'),c('Le nom','Votre prénom et votre nom ?','nom','Prénom et nom','text','name'),c('L’adresse','Le numéro et la rue ?','rue','12 rue du Rhin','text','street-address'),c('La commune','Votre commune ?','lieu','Votre commune'),c('Le téléphone','Votre numéro ?','tel','06 12 34 56 78','tel','tel'),c('L’e-mail','Votre adresse e-mail ?','mail','vous@exemple.fr','email','email')])}
 async function envoyer(){if(envoi)return;envoi=1;vide();const w=dit('Envoi en cours…');log.scrollTop=log.scrollHeight;
  try{const b={_subject:(d.urgent?'URGENT, ':'')+'Demande de '+d.prenom+' '+d.nom+' : '+(d.besoin||'Autre'),nom:d.nom,prenom:d.prenom,adresse:d.rue,commune:d.lieu.v,telephone:d.tel,besoin:d.besoin||'Autre',message:fiche(),origine:'Assistant du site',_gotcha:''};if(d.mail.includes('@'))b.email=d.mail;
   const r=await fetch('https://formspree.io/f/xyzrndwa',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(b)});if(!r.ok)throw 0;
-  w.textContent='C’est envoyé, merci '+d.prenom+' ! Julien vous répondra lui-même.';try{window.compte&&window.compte('demande')}catch(_){}attend('fini','Une question ?');choix([['Faire une autre demande',debut,'s']])}
- catch(_){envoi=0;w.textContent='L’envoi n’a pas marché. Votre demande est toujours là : réessayez, ou passez par WhatsApp ou SMS.';choix([['Réessayer',envoyer,'f'],...PAR(),['Appeler','tel:+33646664222']])}
+  w.textContent='C’est envoyé, merci '+d.prenom+' ! Vous pouvez souffler : Julien a tout ce qu’il lui faut, et il vous répondra lui-même.';try{window.compte&&window.compte('demande')}catch(_){}attend('fini','Une question ?');choix([['Faire une autre demande',debut,'s']])}
+ catch(_){envoi=0;w.textContent='Mince, l’envoi n’a pas marché. Rassurez-vous, rien n’est perdu : réessayez, ou passez par WhatsApp ou SMS.';choix([['Réessayer',envoyer,'f'],...PAR(),['Appeler','tel:+33646664222']])}
  log.scrollTop=log.scrollHeight}
 // ---------- Les réponses aux questions ----------
-const reprise=()=>{if(etape==='recap'||etape==='fini')return;if(etape==='souci'||!(d.souci||d.sujet)){dit('Et vous, quel est votre souci ?');attend('souci','Mon volet ne descend plus…');return choix(MENU())}if(corrige)return dit('Revenons à votre correction : écrivez votre réponse.');if(etape==='detail')return precise();if(etape==='confirme')return dit('Alors, ai-je bien compris votre souci ?');suite()};
+const reprise=()=>{if(etape==='recap'||etape==='fini')return;if(etape==='souci'||!(d.souci||d.sujet)){dit('Et vous, quel est votre souci ?');attend('souci','Mon volet ne descend plus…');return choix(LISTE)}if(corrige)return dit('Revenons à votre correction : écrivez votre réponse.');if(etape==='detail')return precise();if(etape==='confirme')return dit('Alors, ai-je bien compris votre souci ?');d.muet=1;suite()};
 const rep=(...t)=>()=>{t.forEach(x=>dit(typeof x==='function'?x():x));reprise()};
 function prix(){dit('Une heure de dépannage, déplacement compris, en semaine :\nAutour de Kembs et Saint-Louis : '+P1+' TTC\nMulhouse et Sundgau : '+P2+' TTC\nLes pièces sont en plus, toujours sur devis.');dit('Juste un objet à poser à Kembs ? Le Petit Coup de Main est à 98 € TTC pour 30 minutes maximum.');reprise()}
 function abo(){dit('Deux abonnements, par mois et par logement :\nMaison : 19 € TTC\nSyndic, agence ou Airbnb : 40 € TTC\nChacun comprend deux contrôles par an et la priorité en cas de panne. L’engagement est de 12 mois.');if(etape!=='souci')return reprise();choix([['La maison m’intéresse',()=>choisi('abo'),'f'],['Je gère des logements',()=>choisi('pro')],lien('Voir les détails','abonnement-entretien'),['Autre question',debut,'s']])}
-const DANGER=[[/\bgaz\b|fumee|incendie|\bau feu\b|electrocut|etincelle/,()=>{dit('S’il y a un danger, sortez et appelez le 18 ou le 112. N’attendez pas la réponse de Julien.','al');choix([['Appeler le 112','tel:112','f'],['Autre question',debut,'s']]);return 0}],[/cambriol|effraction/,()=>{dit('Appelez d’abord le 17 et ne touchez à rien. Julien peut ensuite s’occuper de la porte.','al');return 1}]];
+const DANGER=[[/(enfant|bebe|\bfils\b|\bfille\b|grand.?mere|personne agee).{0,40}(enferme|coince|bloque)|(enferme|coince|bloque).{0,25}(enfant|bebe|\bfils\b|\bfille\b)/,()=>{dit('Si quelqu’un est enfermé et risque quelque chose, appelez tout de suite le 18 ou le 112. Restez près de la porte et parlez-lui, votre voix le rassure.','al');choix([['Appeler le 112','tel:112','f'],['Appeler Julien','tel:+33646664222'],['Autre question',debut,'s']]);return 0}],[/\bgaz\b|fumee|incendie|\bau feu\b|electrocut|etincelle/,()=>{dit('S’il y a un danger, sortez et appelez le 18 ou le 112. N’attendez pas la réponse de Julien.','al');choix([['Appeler le 112','tel:112','f'],['Autre question',debut,'s']]);return 0}],[/cambriol|effraction/,()=>{dit('Appelez d’abord le 17 et ne touchez à rien. Julien peut ensuite s’occuper de la porte.','al');return 1}]];
 const INFOS=[
 [/\bnuit|dimanche|ferie|week|samedi/,rep('Julien travaille du lundi au vendredi de 8 h à 19 h, et le samedi de 9 h à 17 h, avec 25 % de plus sur la main-d’œuvre.\nLa nuit, le dimanche et les jours fériés : seulement pour une urgence d’accès, après accord au téléphone, avec 50 % de plus.')],
 [/horaire|ouvrez|etes ouvert|\bquand\b|delai|disponib|\blibre|rendez.vous/,()=>{dit('Julien travaille du lundi au vendredi de 8 h à 19 h, et le samedi de 9 h à 17 h. Pour une date, il regarde son planning et vous répond.');if(R.ouverture)dit(R.ouverture,'al');reprise()}],
@@ -124,14 +141,14 @@ const INFOS=[
 [/(votre|le|quel) (numero|telephone|mail|adresse)|joindre|contacter/,rep('Téléphone : '+TEL+'\nE-mail : contact@lecoupdemain-services.fr')]];
 const TYPES=()=>choix([['Une porte, une serrure','serrure'],['Un volet roulant','volet'],['De la plomberie','fuite'],['Un petit travail','poser'],['Une salle de bain','bain'],['Autre chose','']].map(([x,k])=>[x,()=>k?choisi(k):(d.besoin='Autre',d.sujet='autre',suite())]));
 function souci(t,n){const s=sujet(n),q=INFOS.find(([r])=>r.test(n)),qst=/\?|^(combien|quand|est ce|quel|vous )/.test(n),prx=/combien|prix|tarif|coute/.test(n);
- if(!N(t).replace(/[^a-z]/g,'')||/^(bonjour|salut|bonsoir|hello|coucou)[ !.,]*(julien)?[ !.]*$/.test(n)){if(!d.salut){d.salut=1;dit('Bonjour !')}dit('Qu’est-ce qui ne va pas chez vous ?');attend('souci','Mon volet ne descend plus…');return choix(MENU())}
- if(/^(merci.*|ok|d accord|au revoir)[ !.]*$/.test(n)){dit('Avec plaisir.');return vide()}
+ if(!N(t).replace(/[^a-z]/g,'')||/^(bonjour|salut|bonsoir|hello|coucou)[ !.,]*(julien)?[ !.]*$/.test(n)){if(!d.salut){d.salut=1;dit('Bonjour !')}dit('Qu’est-ce qui ne va pas chez vous ?');attend('souci','Mon volet ne descend plus…');return choix(LISTE)}
+ if(/^(merci.*|ok|d accord|au revoir)[ !.]*$/.test(n)){dit('Avec plaisir. Prenez soin de vous !');return vide()}
  if(q&&(!s||(qst&&!prx)))return q[1]();
  if(s==='abo'&&!/souscri|voudrais|veux|m interesse|prendre/.test(n))return abo();
  d.souci=t;
- if(s){d.sujet=s;d.besoin=SUJETS[s].b;dit('Si je comprends bien, c’est '+SUJETS[s].t+(d.lieu?', à '+d.lieu.v:'')+(d.urgent?', et c’est urgent':'')+'. C’est ça ?');attend('confirme');return choix([['Oui',precise],['Non, autre chose',autre]])}
- dit('Je veux être sûr de bien comprendre. C’est plutôt pour…');attend('type');TYPES()}
-function autre(){d.sujet=d.besoin='';dit('D’accord. C’est plutôt pour…');attend('type');TYPES()}
+ if(s){d.sujet=s;d.besoin=SUJETS[s].b;coeur();dit('Si je comprends bien, c’est '+SUJETS[s].t+(d.lieu?', à '+d.lieu.v:'')+(d.urgent?', et c’est urgent':'')+'. C’est ça ?');attend('confirme');return choix([['Oui',precise],['Non, autre chose',autre]])}
+ dit('Pas d’inquiétude, on va y arriver. Pour être sûr de bien comprendre, c’est plutôt pour…');attend('type');TYPES()}
+function autre(){d.sujet=d.besoin='';dit('Pardon, j’ai mal compris ! C’est plutôt pour…');attend('type');TYPES()}
 function traite(t){const n=N(t);
  for(const[r,g]of DANGER)if(r.test(n)){if(!g())return;break}
  // Une question posée au milieu : il répond, puis il reprend où il en était
@@ -148,12 +165,12 @@ function traite(t){const n=N(t);
  case'nom':{const m=t.match(PRESENTE),w=(m?m[1]:t.replace(/^(bonjour|je suis|c['’]est)[\s,]+/i,'')).replace(CIVIL,'').trim().split(/\s+/);if(!/[A-Za-zÀ-ÿ]{2}/.test(w[0])||/\d/.test(t)||w.length>6)return dit('Écrivez votre prénom, puis votre nom. Par exemple : Marie Martin.');d.prenom=cap(w.shift());d.nom=cap(w.join(' '));saluer();if(d.nom)return suite();dit('Et votre nom de famille ?');return attend('famille','Votre nom','text','family-name')}
  case'famille':if(!/[A-Za-zÀ-ÿ]{2}/.test(t)||/\d/.test(t))return dit('Écrivez votre nom de famille, s’il vous plaît.');d.nom=cap(t.replace(CIVIL,''));return suite();
  case'rue':if(!/[a-zA-ZÀ-ÿ]{3}/.test(t)||!/\d|lieu.?dit|r[ée]sidence|ferme/i.test(t))return dit('Il me faut le numéro et la rue, par exemple : 12 rue du Rhin.');d.rue=t;return suite();
- case'tel':{const x=tel(t);if(!x)return dit('Ce numéro semble incomplet. Écrivez-le en entier, par exemple 06 12 34 56 78.');d.tel=x;return suite()}
- case'mail':{if(/^(non|aucun|pas d|je n ai pas|j en ai pas)/.test(n)){d.mail='aucun';return suite()}const x=mail(t);if(!x)return dit('Cette adresse semble incomplète. Elle doit ressembler à vous@exemple.fr.');d.mail=x;return suite()}
+ case'tel':{const x=tel(t);if(!x)return dit('Oups, il manque un bout du numéro. Écrivez-le en entier, par exemple 06 12 34 56 78.');d.tel=x;return suite()}
+ case'mail':{if(/^(non|aucun|pas d|je n ai pas|j en ai pas)/.test(n)){d.mail='aucun';return suite()}const x=mail(t);if(!x)return dit('Oups, il manque un morceau de l’adresse. Elle doit ressembler à vous@exemple.fr.');d.mail=x;return suite()}
  case'recap':{if(/^(oui|ok|envoy|c est bon|parfait)/.test(n))return envoyer();const q=INFOS.find(([r])=>r.test(n));if(q)q[1]();else dit('Choisissez « Envoyer à Julien », ou « Corriger » pour changer quelque chose.');return recap()}
- case'fini':{const q=INFOS.find(([r])=>r.test(n));if(q)return q[1]();if(/^(merci|ok|au revoir|super|parfait)/.test(n))return dit('Avec plaisir. À bientôt !');const{prenom,nom,rue,lieu:l,tel:a,mail:b}=d;d={prenom,nom,rue,lieu:l,tel:a,mail:b,salut:1};envoi=0;return souci(t,n)}}}
+ case'fini':{const q=INFOS.find(([r])=>r.test(n));if(q)return q[1]();if(/^(merci|ok|au revoir|super|parfait)/.test(n))return dit('Avec plaisir. Prenez soin de vous, et à bientôt !');const{prenom,nom,rue,lieu:l,tel:a,mail:b}=d;d={prenom,nom,rue,lieu:l,tel:a,mail:b,salut:1};envoi=0;return souci(t,n)}}}
 f.onsubmit=e=>{e.preventDefault();const t=champ.value.trim();if(!t)return;champ.value='';const p=dit(t,'v');traite(t);if(fin){fin=0;log.scrollTop=log.scrollHeight}else bas(p)};
-function ouvrir(){box.hidden=false;bt.hidden=true;if(!log.children.length){dit('Je suis l’assistant automatique du site. Je prépare votre demande pour Julien.');debut()}if(matchMedia('(min-width:901px)').matches)champ.focus({preventScroll:true});else x.focus()}
+function ouvrir(){box.hidden=false;bt.hidden=true;if(!log.children.length){dit('Bonjour ! Je suis l’assistant automatique de Julien.');debut()}if(matchMedia('(min-width:901px)').matches)champ.focus({preventScroll:true});else x.focus()}
 function fermer(){box.hidden=true;bt.hidden=false;bt.focus({preventScroll:true})}
 bt.onclick=ouvrir;x.onclick=fermer;box.addEventListener('keydown',e=>{if(e.key==='Escape')fermer()});
 log.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.href.split('#')[0]===location.href.split('#')[0])fermer()});
